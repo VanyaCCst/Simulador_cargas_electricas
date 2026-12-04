@@ -2,10 +2,10 @@
 Simulador de cargas eléctricas puntuales: Ley de Coulomb, fuerza neta y campo eléctrico (en 1D y 2D).
 
 # Integrantes
-* Vanya
-* Abel
-* Adrian
-* Sara
+* Castillo Castillo Vanya* Abel
+* Pineda Godínez Abel
+* Ugalde Puebla Sara Mariana
+* Hernandez Luna Angel Adrian
   
 # Descripción
 Programa interactivo desarrollado en Python para simular sistemas de cargas eléctricas puntuales en una (1D) y dos dimensiones (2D). Utiliza la Ley de Coulomb para calcular las fuerzas electrostáticas individuales (atracción o repulsión), la fuerza neta sobre una carga objetivo y el campo eléctrico resultante en múltiples puntos de prueba $P$. Además, genera una visualización gráfica interactiva con el mapa vectorial del campo eléctrico, los vectores de fuerza y una animación del movimiento inicial de la carga.
