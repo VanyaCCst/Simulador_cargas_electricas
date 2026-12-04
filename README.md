@@ -71,11 +71,25 @@ Coordenada Y (m): 2
 # Salida en consola:
 
 * Resultados de fuerza sobre q1 
-Con q2: r = 2.000 m | |F| = 1.349e-02 N | Fx = 1.349e-02 N, Fy = 0.000e+00 N (Atraccion)
-Con q3: r = 2.000 m | |F| = 6.743e-03 N | Fx = 0.000e+00 N, Fy = -6.743e-03 N (Repulsion)
-Fuerza neta: Fx = 1.349e-02 N, Fy = -6.743e-03 N | |F| = 1.508e-02 N | Angulo: -26.57 grados
+Con q2:
+   r = 2.000 m 
+  |F| = 1.349e-02 N
+  Fx = 1.349e-02 N
+  Fy = 0.000e+00 N (Atraccion)
+  
+Con q3: 
+  r = 2.000 m  
+  |F| = 6.743e-03 N  
+  Fx = 0.000e+00 N
+  Fy = -6.743e-03 N (Repulsion)
+  
+Fuerza neta: 
+  Fx = 1.349e-02 N
+  Fy = -6.743e-03 N 
+  |F| = 1.508e-02 N
+  Angulo: -26.57 grados
 
-* Resultados del Campo Electrico 
+ * Resultados del Campo Electrico 
 P1(1.0, 1.0): Ex = 1.988e+04 N/C, Ey = -2.248e+03 N/C | |E| = 2.001e+04 N/C | Angulo: -6.45 grados
 P2(-1.0, 1.0): Ex = -9.354e+03 N/C, Ey = 3.596e+02 N/C | |E| = 9.361e+03 N/C | Angulo: 177.80 grados
 P3(2.0, 2.0): Ex = 4.611e+03 N/C, Ey = -5.611e+03 N/C | |E| = 7.263e+03 N/C | Angulo: -50.59 grados
