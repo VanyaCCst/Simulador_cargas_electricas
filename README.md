@@ -70,7 +70,8 @@ Coordenada Y (m): 2
 
 # Salida en consola:
 
-* Resultados de fuerza sobre q1 
+* Resultados de fuerza sobre q1
+
 Con q2:
    r = 2.000 m 
   |F| = 1.349e-02 N
