@@ -2,7 +2,7 @@
 Simulador de cargas eléctricas puntuales: Ley de Coulomb, fuerza neta y campo eléctrico (en 1D y 2D).
 
 # Integrantes
-* Castillo Castillo Vanya* Abel
+* Castillo Castillo Vanya
 * Pineda Godínez Abel
 * Ugalde Puebla Sara Mariana
 * Hernandez Luna Angel Adrian
