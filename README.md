@@ -90,7 +90,23 @@ Fuerza neta:
   |F| = 1.508e-02 N
   Angulo: -26.57 grados
 
- * Resultados del Campo Electrico 
-P1(1.0, 1.0): Ex = 1.988e+04 N/C, Ey = -2.248e+03 N/C | |E| = 2.001e+04 N/C | Angulo: -6.45 grados
-P2(-1.0, 1.0): Ex = -9.354e+03 N/C, Ey = 3.596e+02 N/C | |E| = 9.361e+03 N/C | Angulo: 177.80 grados
-P3(2.0, 2.0): Ex = 4.611e+03 N/C, Ey = -5.611e+03 N/C | |E| = 7.263e+03 N/C | Angulo: -50.59 grados
+ * Resultados del Campo Electrico
+   
+P1(1.0, 1.0): 
+
+Ex = 1.988e+04 N/C
+Ey = -2.248e+03 N/C 
+|E| = 2.001e+04 N/C 
+Angulo: -6.45 grados
+
+P2(-1.0, 1.0): 
+Ex = -9.354e+03 N/C
+Ey = 3.596e+02 N/C 
+|E| = 9.361e+03 N/C 
+Angulo: 177.80 grados
+
+P3(2.0, 2.0): 
+Ex = 4.611e+03 N/C
+Ey = -5.611e+03 N/C
+|E| = 7.263e+03 N/C 
+Angulo: -50.59 grados
