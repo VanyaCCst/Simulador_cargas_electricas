@@ -42,6 +42,18 @@ física se puede revisar sin leer nada de gráficas.
       negativa o "nulo" si vale 0. En 1D no se muestran ángulos, sino el
       sentido sobre el eje, como pide el enunciado.
 
+  notacion_cientifica(valor, con_signo=False)
+      Solo sirve para MOSTRAR los resultados; no cambia ningún cálculo.
+      Convierte un número como 0.001998 en el texto "1.998×10⁻³":
+        1) f"{valor:.3e}" lo escribe como "1.998e-03" (3 decimales).
+        2) Se separa en mantisa ("1.998") y exponente ("-03") con split("e").
+        3) El exponente se convierte a superíndices (⁻³) con translate y la
+           tabla SUPERINDICES.
+      Con con_signo=True se antepone "+" a los positivos (para Fx, Fy, Ex,
+      Ey). Si el valor es exactamente 0 escribe "0".
+      El usuario sigue ESCRIBIENDO las cargas como 1e-6; esto solo cambia
+      cómo se ven las tablas.
+
 
 -------------------------------------------------------------------------------
 2. CLASES Carga Y PuntoCampo  [L.19 – L.46]

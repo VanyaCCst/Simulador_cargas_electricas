@@ -131,17 +131,17 @@ Panel de resultados:
 
 ```text
 FUERZAS SOBRE q1 (N)
- De   r (m)   Fx          Fy          |F|        Tipo
- q2   3.000   +1.998e-03  +0.000e+00  1.998e-03  Atracción
- q3   4.000   +0.000e+00  -1.686e-03  1.686e-03  Repulsión
- Neta         +1.998e-03  -1.686e-03  2.614e-03  θ = -40.16°
- Comprobación: q1·E = (+1.998e-03, -1.686e-03) N  (F = qE)
+ De   r (m)     Fx           Fy           |F|         Tipo
+ q2   3.000     +1.998×10⁻³  0            1.998×10⁻³  Atracción
+ q3   4.000     0            -1.686×10⁻³  1.686×10⁻³  Repulsión
+ Neta           +1.998×10⁻³  -1.686×10⁻³  2.614×10⁻³  θ = -40.16°
+ Comprobación: q1·E = (+1.998×10⁻³, -1.686×10⁻³) N  (F = qE)
 
 CAMPO ELÉCTRICO TOTAL (N/C)
- Punto         Ex          Ey          |E|        θ
- P1(1, 1)      +7.248e+03  -9.883e+02  7.315e+03  -7.8°
- P2(2, 3)      +5.777e+03  -3.543e+03  6.776e+03  -31.5°
- P3(-1, 2)     -2.412e+03  -3.618e+03  4.349e+03  -123.7°
+ Punto         Ex           Ey           |E|         θ
+ P1(1, 1)      +7.248×10³   -9.883×10²   7.315×10³   -7.8°
+ P2(2, 3)      +5.777×10³   -3.543×10³   6.776×10³   -31.5°
+ P3(-1, 2)     -2.412×10³   -3.618×10³   4.349×10³   -123.7°
 ```
 
 Interpretación: q2 es negativa, así que **atrae** a q1 hacia +x; q3 es positiva, así
@@ -157,17 +157,17 @@ fuerza sobre q3 (clic sobre ella); campo en x = 1, −2 y 7 m.
 
 ```text
 FUERZAS SOBRE q3 (N)
- De   r (m)     |F|         Sentido  Tipo
- q1   5.000     7.192e-04   +x       Repulsión
- q2   3.000     2.997e-03   -x       Atracción
- Neta           2.277e-03   -x
- Comprobación: q3·E = -2.277e-03 N  (F = qE)
+ De   r (m)     |F|          Sentido  Tipo
+ q1   5.000     7.192×10⁻⁴   +x       Repulsión
+ q2   3.000     2.997×10⁻³   -x       Atracción
+ Neta           2.277×10⁻³   -x
+ Comprobación: q3·E = -2.277×10⁻³ N  (F = qE)
 
 CAMPO ELÉCTRICO TOTAL (N/C)
- Punto        Ex          |E|         Sentido
- P1(1)        +4.439e+04  4.439e+04   +x
- P2(-2)       -2.993e+03  2.993e+03   -x
- P3(7)        +1.536e+03  1.536e+03   +x
+ Punto        Ex           |E|          Sentido
+ P1(1)        +4.439×10⁴   4.439×10⁴    +x
+ P2(-2)       -2.993×10³   2.993×10³    -x
+ P3(7)        +1.536×10³   1.536×10³    +x
 ```
 
 Interpretación: q1 (positiva) repele a q3 hacia +x, pero q2 (negativa) está más cerca y

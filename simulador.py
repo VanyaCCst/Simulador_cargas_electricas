@@ -16,6 +16,17 @@ def sentido_en_eje_x(componente):
     return "nulo"
 
 
+SUPERINDICES = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def notacion_cientifica(valor, con_signo=False):
+    """Escribe el número como 1.234×10⁻⁶ (solo para mostrarlo; no cambia el cálculo)."""
+    if valor == 0:
+        return "0"
+    mantisa, exponente = f"{valor:{'+' if con_signo else ''}.3e}".split("e")
+    return f"{mantisa}×10{str(int(exponente)).translate(SUPERINDICES)}"
+
+
 class Carga:
     """Carga eléctrica puntual: su valor q (en C) y su posición (x, y) en metros."""
 
@@ -426,7 +437,7 @@ class SimuladorInteractivo:
     @staticmethod
     def _formatear_distancia(distancia):
         """3 decimales; notación científica si es muy grande (para que quepa en la tabla)."""
-        return f"{distancia:.3f}" if distancia < 1e5 else f"{distancia:.3e}"
+        return f"{distancia:.3f}" if distancia < 1e5 else notacion_cientifica(distancia)
 
     def _formatear_posicion(self, x, y):
         return f"({x:g})" if self.es_una_dimension else f"({x:g}, {y:g})"
@@ -642,7 +653,7 @@ class SimuladorInteractivo:
         if len(self.sistema) > 0:
             lineas.append("CARGAS")
             for indice, carga in enumerate(self.sistema):
-                lineas.append(f" q{indice + 1} = {carga.valor:+.3e} C   en {self._formatear_posicion(carga.x, carga.y)} m")
+                lineas.append(f" q{indice + 1} = {notacion_cientifica(carga.valor, con_signo=True)} C   en {self._formatear_posicion(carga.x, carga.y)} m")
             lineas.append("")
 
         if self.se_pueden_calcular_fuerzas:
@@ -659,47 +670,49 @@ class SimuladorInteractivo:
         # Comprobación F = qE: campo de las demás cargas en la posición de la carga objetivo
         campo_x, campo_y = self.sistema.calcular_campo_en(objetivo.x, objetivo.y,
                                                           indice_excluido=self.indice_objetivo)
-        # (el "+ 0.0" de los formatos evita que se imprima "-0.000e+00")
+        cientifica = notacion_cientifica
 
         lineas = [f"FUERZAS SOBRE {nombre} (N)"]
         if self.es_una_dimension:
-            lineas.append(" De   r (m)     |F|         Sentido  Tipo")
+            lineas.append(" De   r (m)     |F|          Sentido  Tipo")
             for fuerza in fuerzas:
                 lineas.append(f" q{fuerza.numero_otra_carga:<4}{self._formatear_distancia(fuerza.distancia):<10}"
-                              f"{fuerza.magnitud:<12.3e}{sentido_en_eje_x(fuerza.componente_x):<9}{fuerza.interaccion}")
-            lineas.append(f" Neta {'':10}{magnitud_neta:<12.3e}{sentido_en_eje_x(fuerza_neta_x)}")
-            lineas.append(f" Comprobación: {nombre}·E = {objetivo.valor * campo_x + 0.0:+.3e} N  (F = qE)")
+                              f"{cientifica(fuerza.magnitud):<13}{sentido_en_eje_x(fuerza.componente_x):<9}"
+                              f"{fuerza.interaccion}")
+            lineas.append(f" Neta {'':10}{cientifica(magnitud_neta):<13}{sentido_en_eje_x(fuerza_neta_x)}")
+            lineas.append(f" Comprobación: {nombre}·E = {cientifica(objetivo.valor * campo_x, True)} N  (F = qE)")
         else:
             angulo_neta = math.degrees(math.atan2(fuerza_neta_y, fuerza_neta_x))
-            lineas.append(" De   r (m)     Fx          Fy          |F|        Tipo")
+            lineas.append(" De   r (m)     Fx           Fy           |F|         Tipo")
             for fuerza in fuerzas:
                 lineas.append(f" q{fuerza.numero_otra_carga:<4}{self._formatear_distancia(fuerza.distancia):<10}"
-                              f"{fuerza.componente_x + 0.0:<+12.3e}{fuerza.componente_y + 0.0:<+12.3e}"
-                              f"{fuerza.magnitud:<11.3e}{fuerza.interaccion}")
-            lineas.append(f" Neta {'':10}{fuerza_neta_x + 0.0:<+12.3e}{fuerza_neta_y + 0.0:<+12.3e}"
-                          f"{magnitud_neta:<11.3e}θ = {angulo_neta:.2f}°")
-            lineas.append(f" Comprobación: {nombre}·E = ({objetivo.valor * campo_x + 0.0:+.3e}, "
-                          f"{objetivo.valor * campo_y + 0.0:+.3e}) N  (F = qE)")
+                              f"{cientifica(fuerza.componente_x, True):<13}{cientifica(fuerza.componente_y, True):<13}"
+                              f"{cientifica(fuerza.magnitud):<12}{fuerza.interaccion}")
+            lineas.append(f" Neta {'':10}{cientifica(fuerza_neta_x, True):<13}{cientifica(fuerza_neta_y, True):<13}"
+                          f"{cientifica(magnitud_neta):<12}θ = {angulo_neta:.2f}°")
+            lineas.append(f" Comprobación: {nombre}·E = ({cientifica(objetivo.valor * campo_x, True)}, "
+                          f"{cientifica(objetivo.valor * campo_y, True)}) N  (F = qE)")
         lineas.append("")
         return lineas
 
     def _lineas_campo(self):
         lineas = ["CAMPO ELÉCTRICO TOTAL (N/C)"]
         if self.es_una_dimension:
-            lineas.append(" Punto        Ex          |E|         Sentido")
+            lineas.append(" Punto        Ex           |E|          Sentido")
         else:
-            lineas.append(" Punto         Ex          Ey          |E|        θ")
+            lineas.append(" Punto         Ex           Ey           |E|         θ")
         for indice, punto in enumerate(self.puntos):
             campo_x, campo_y = self.sistema.calcular_campo_en(punto.x, punto.y)
             magnitud_campo = math.hypot(campo_x, campo_y)
             nombre = f"P{indice + 1}{self._formatear_posicion(punto.x, punto.y)}"
             if self.es_una_dimension:
-                lineas.append(f" {nombre:<13}{campo_x + 0.0:<+12.3e}{magnitud_campo:<12.3e}"
-                              f"{sentido_en_eje_x(campo_x)}")
+                lineas.append(f" {nombre:<13}{notacion_cientifica(campo_x, True):<13}"
+                              f"{notacion_cientifica(magnitud_campo):<13}{sentido_en_eje_x(campo_x)}")
             else:
                 angulo_campo = math.degrees(math.atan2(campo_y, campo_x))
-                lineas.append(f" {nombre:<14}{campo_x + 0.0:<+12.3e}{campo_y + 0.0:<+12.3e}"
-                              f"{magnitud_campo:<11.3e}{angulo_campo:.1f}°")
+                lineas.append(f" {nombre:<14}{notacion_cientifica(campo_x, True):<13}"
+                              f"{notacion_cientifica(campo_y, True):<13}"
+                              f"{notacion_cientifica(magnitud_campo):<12}{angulo_campo:.1f}°")
         return lineas
 
     def abrir_ventana(self):
