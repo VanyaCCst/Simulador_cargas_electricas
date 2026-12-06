@@ -48,6 +48,27 @@ def texto_a_numero(texto):
     return numero
 
 
+CARACTERES_COORDENADA = "0123456789.+-eE"
+CARACTERES_CARGA = CARACTERES_COORDENADA + "xX×*^()·"  # para escribir 1x10^-6
+
+
+class CajaNumerica(TextBox):
+    """Cuadro de texto que ignora las teclas que no sirven para escribir un número."""
+
+    def __init__(self, ax, etiqueta, caracteres_permitidos, al_rechazar=None, initial=""):
+        super().__init__(ax, etiqueta, initial=initial)
+        self.caracteres_permitidos = caracteres_permitidos
+        self.al_rechazar = al_rechazar  # función que avisa al usuario
+
+    def _keypress(self, evento):
+        if self.capturekeystrokes and evento.key is not None and len(evento.key) == 1 \
+                and evento.key not in self.caracteres_permitidos:
+            if self.al_rechazar is not None:
+                self.al_rechazar(evento.key)
+            return  # la tecla no se escribe
+        super()._keypress(evento)
+
+
 class Carga:
     """Carga eléctrica puntual: su valor q (en C) y su posición (x, y) en metros."""
 
@@ -249,7 +270,7 @@ class SimuladorInteractivo:
                                                ("1D", "2D"), active=1)
         self.selector_dimension.on_clicked(self._cambiar_dimension)
 
-        self.figura.text(0.095, 0.178, "El clic en el plano...", fontsize=9, weight="bold")
+        self.figura.text(0.095, 0.178, "¿Qué quieres agregar?", fontsize=9, weight="bold")
         self.selector_modo = RadioButtons(self.figura.add_axes([0.095, 0.03, 0.12, 0.14]),
                                           (self.MODO_AGREGAR_CARGA, self.MODO_AGREGAR_PUNTO))
         self.selector_modo.on_clicked(self._cambiar_modo)
@@ -259,18 +280,26 @@ class SimuladorInteractivo:
         alto_fila = 0.040
 
         self.figura.text(0.235, 0.178, "Datos", fontsize=9, weight="bold")
-        self.caja_carga = TextBox(self.figura.add_axes([0.31, filas_y[0], 0.12, alto_fila]),
-                                  "Carga q (C) ", initial="1e-6")
-        self.caja_x = TextBox(self.figura.add_axes([0.31, filas_y[1], 0.12, alto_fila]), "x (m) ", initial="")
-        self.caja_y = TextBox(self.figura.add_axes([0.31, filas_y[2], 0.12, alto_fila]), "y (m) ", initial="")
+        self.caja_carga = CajaNumerica(self.figura.add_axes([0.31, filas_y[0], 0.12, alto_fila]),
+                                       "Carga q (C) ", CARACTERES_CARGA, self._avisar_tecla_rechazada,
+                                       initial="1e-6")
+        self.caja_x = CajaNumerica(self.figura.add_axes([0.31, filas_y[1], 0.12, alto_fila]),
+                                   "x (m) ", CARACTERES_COORDENADA, self._avisar_tecla_rechazada)
+        self.caja_y = CajaNumerica(self.figura.add_axes([0.31, filas_y[2], 0.12, alto_fila]),
+                                   "y (m) ", CARACTERES_COORDENADA, self._avisar_tecla_rechazada)
         # Vista previa del valor de q en notación científica, junto al título "Datos"
         self.texto_vista_previa = self.figura.text(0.31, 0.178, "", fontsize=9, color="dimgray")
         self.caja_carga.on_text_change(self._actualizar_vista_previa)
         self._actualizar_vista_previa(self.caja_carga.text)
+        # En modo "punto P" este aviso ocupa el lugar del cuadro de q (los puntos no llevan carga)
+        self.texto_sin_carga = self.figura.text(0.31 + 0.06, filas_y[0] + alto_fila / 2,
+                                                "(los puntos P no llevan carga)", fontsize=9,
+                                                style="italic", color="gray", ha="center", va="center",
+                                                visible=False)
 
         self.figura.text(0.45, 0.178, "Acciones", fontsize=9, weight="bold")
         self.boton_aplicar = Button(self.figura.add_axes([0.45, filas_y[0], 0.15, alto_fila]),
-                                    "Aplicar en (x, y)")
+                                    "Agregar carga en (x, y)")
         self.boton_aplicar.on_clicked(self._al_pulsar_aplicar)
         self.boton_ajustar_vista = Button(self.figura.add_axes([0.45, filas_y[1], 0.15, alto_fila]),
                                           "Ajustar vista")
@@ -280,11 +309,36 @@ class SimuladorInteractivo:
         self.boton_borrar_todo.on_clicked(self._al_pulsar_borrar_todo)
 
         self.texto_mensaje = self.figura.text(0.63, 0.09, "", fontsize=10, color="darkgreen", wrap=True)
+        self._actualizar_controles()
+
+    @staticmethod
+    def _mostrar_caja(caja, visible):
+        """Muestra u oculta un cuadro de texto; si está oculto no recibe clics ni teclas."""
+        if not visible:
+            caja.stop_typing()
+        caja.ax.set_visible(visible)
+        caja.set_active(visible)
+
+    def _actualizar_controles(self):
+        """Ajusta cuadros y botón según lo que se va a agregar (carga o punto P) y la dimensión."""
+        agregando_carga = self.modo == self.MODO_AGREGAR_CARGA
+        self._mostrar_caja(self.caja_carga, agregando_carga)
+        self.texto_vista_previa.set_visible(agregando_carga)
+        self.texto_sin_carga.set_visible(not agregando_carga)
+        self._mostrar_caja(self.caja_y, not self.es_una_dimension)  # en 1D no se pide y
+        posicion = "(x)" if self.es_una_dimension else "(x, y)"
+        que_se_agrega = "carga" if agregando_carga else "punto P"
+        self.boton_aplicar.label.set_text(f"Agregar {que_se_agrega} en {posicion}")
 
     @staticmethod
     def _convertir_a_numero(texto):
         """Convierte el texto a número; rechaza texto no numérico, nan e infinito."""
         return texto_a_numero(texto)
+
+    def _avisar_tecla_rechazada(self, tecla):
+        self._mostrar_mensaje(f"'{tecla}' no se acepta: escribe solo números (ej. 1.5, -2, 1e-6).",
+                              es_error=True)
+        self.figura.canvas.draw_idle()
 
     def _actualizar_vista_previa(self, texto):
         """Muestra cómo se leyó el valor de q mientras el usuario escribe."""
@@ -301,8 +355,9 @@ class SimuladorInteractivo:
         self.figura.canvas.draw_idle()
 
     def _cajas_en_orden(self):
-        """Cajas de texto en el orden en que se recorren con Enter (en 1D no hay caja y)."""
-        return [self.caja_carga, self.caja_x] + ([] if self.es_una_dimension else [self.caja_y])
+        """Cajas en el orden en que se recorren con Enter (sin q al agregar puntos; sin y en 1D)."""
+        cajas = [self.caja_carga] if self.modo == self.MODO_AGREGAR_CARGA else []
+        return cajas + [self.caja_x] + ([] if self.es_una_dimension else [self.caja_y])
 
     def _escribir_en(self, caja):
         """Pasa el cursor a la caja indicada, al final de su texto."""
@@ -358,14 +413,19 @@ class SimuladorInteractivo:
         else:
             self._mostrar_mensaje(f"Modo {dimension_elegida}")
         self.dimension = dimension_elegida
-        self.caja_y.ax.set_visible(not self.es_una_dimension)  # en 1D no se pide y
+        self._actualizar_controles()
         self._ajustar_vista()
         self.redibujar()
 
     def _cambiar_modo(self, modo_elegido):
         self.modo = modo_elegido
-        self._mostrar_mensaje(f"El clic ahora sirve para: {modo_elegido.lower()}")
-        self.figura.canvas.draw_idle()
+        self._actualizar_controles()
+        if modo_elegido == self.MODO_AGREGAR_CARGA:
+            self._mostrar_mensaje("Ahora agregas CARGAS: escribe q y da clic en el plano (o escribe x, y).")
+        else:
+            self._mostrar_mensaje("Ahora agregas PUNTOS P (donde se mide el campo): da clic en el plano "
+                                  "(o escribe x, y).")
+        self.redibujar()
 
     def _al_hacer_clic(self, evento):
         if evento.inaxes is not self.grafica or evento.xdata is None:
@@ -556,14 +616,21 @@ class SimuladorInteractivo:
             self.grafica.set_aspect("auto")
             self.grafica.set_yticks([])
             self.grafica.axhline(0, color="black", linewidth=1.2, zorder=0)
-            self.grafica.set_title("Simulador de cargas eléctricas — 1D (eje x)")
+            titulo = "Simulador de cargas eléctricas — 1D (eje x)"
         else:
             self.grafica.set_ylim(limites_y)
             self.grafica.set_aspect("equal", adjustable="box")
             self.grafica.axhline(0, color="#cccccc", linewidth=0.8, zorder=0)
             self.grafica.axvline(0, color="#cccccc", linewidth=0.8, zorder=0)
             self.grafica.set_ylabel("Y (m)")
-            self.grafica.set_title("Simulador de cargas eléctricas — 2D")
+            titulo = "Simulador de cargas eléctricas — 2D"
+        agregando_carga = self.modo == self.MODO_AGREGAR_CARGA
+        self.grafica.set_title(titulo, pad=22)
+        self.grafica.text(0.49, 1.015, "Clic izquierdo: agregar " + ("CARGA" if agregando_carga else "PUNTO P"),
+                          transform=self.grafica.transAxes, ha="right", va="bottom", fontsize=9,
+                          weight="bold", color="firebrick" if agregando_carga else self.COLOR_CAMPO)
+        self.grafica.text(0.51, 1.015, "Clic derecho sobre una carga o punto: eliminar",
+                          transform=self.grafica.transAxes, ha="left", va="bottom", fontsize=9, color="dimgray")
         self.grafica.set_xlabel("X (m)")
         self.grafica.grid(True, color="#eeeeee")
 

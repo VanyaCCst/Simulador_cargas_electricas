@@ -96,6 +96,20 @@ física se puede revisar sin leer nada de gráficas.
     componente_y      -> Fy (N)
 
 
+  CajaNumerica (clase, después de texto_a_numero)
+      Es un TextBox de matplotlib que solo deja escribir los caracteres que
+      sirven para un número:
+        cuadros x e y   -> CARACTERES_COORDENADA: 0-9 . + - e E
+        cuadro de q     -> CARACTERES_CARGA: lo anterior + x × * ^ ( ) ·
+                           (para poder escribir 1x10^-6)
+      Sobrescribe el método _keypress: si la tecla es un carácter que no
+      está permitido, no lo escribe y llama a al_rechazar, que muestra un
+      mensaje en rojo. Las teclas de edición (borrar, flechas, Enter) pasan
+      normalmente al TextBox original con super()._keypress(evento).
+      Aun así, al pulsar el botón de agregar se vuelve a validar con texto_a_numero,
+      porque con esos caracteres se puede escribir algo como "1e-e".
+
+
 -------------------------------------------------------------------------------
 4. CLASE SistemaCargas — LA FÍSICA  [L.61 – L.151]
 -------------------------------------------------------------------------------
@@ -240,9 +254,10 @@ física se puede revisar sin leer nada de gráficas.
   ----------------------------------------------
     Coloca los widgets con coordenadas relativas a la figura (0 a 1):
       - Selector "Dimensión": 1D / 2D.
-      - Selector "El clic en el plano...": Agregar carga / Agregar punto P.
+      - Selector "¿Qué quieres agregar?": Agregar carga / Agregar punto P.
       - Columna "Datos": cuadros Carga q (C), x (m), y (m).
-      - Columna "Acciones": Aplicar en (x, y), Ajustar vista, Borrar todo.
+      - Columna "Acciones": Agregar carga/punto P en (x, y), Ajustar vista,
+        Borrar todo.
       - texto_mensaje: línea donde aparecen confirmaciones (verde) y errores
         (rojo).
     Cada botón se conecta con on_clicked(...) a la función que lo atiende.
@@ -264,7 +279,7 @@ física se puede revisar sin leer nada de gráficas.
         Manejo del teclado en los cuadros de texto. El orden es q → x → y
         (en 1D: q → x).
           - Enter en un cuadro que no es el último: pasa al siguiente.
-          - Enter en el último: hace lo mismo que el botón Aplicar. Si se
+          - Enter en el último: hace lo mismo que el botón de agregar. Si se
             agregó, borra x e y y regresa al primer cuadro (q si se agregan
             cargas, x si se agregan puntos). Si hubo error, se queda en el
             cuadro para corregir.
@@ -283,7 +298,20 @@ física se puede revisar sin leer nada de gráficas.
         pueden estar en el eje x). Oculta el cuadro y en 1D y reencuadra.
 
     _cambiar_modo(modo_elegido)
-        Cambia lo que hace el clic izquierdo: agregar carga o punto P.
+        Cambia lo que se agrega (con el clic o con el botón): carga o punto P.
+        Llama a _actualizar_controles y redibuja para que el título lo indique.
+
+    _actualizar_controles() / _mostrar_caja(caja, visible)
+        Dejan claro qué se va a agregar:
+          - Con "Agregar punto P" se oculta el cuadro de q (y su vista previa)
+            y en su lugar aparece "(los puntos P no llevan carga)".
+          - El botón dice "Agregar carga en (x, y)" o "Agregar punto P en
+            (x, y)"; en 1D, "en (x)".
+          - En 1D se oculta el cuadro y.
+        Un cuadro oculto también se desactiva (set_active(False)) para que no
+        reciba clics ni teclas.
+        Además, redibujar() escribe arriba de la gráfica "Clic izquierdo:
+        agregar CARGA" (rojo) o "agregar PUNTO P" (morado).
 
     _al_hacer_clic(evento)
         Se ejecuta con cada clic en la ventana.

@@ -28,9 +28,11 @@ como apoyo para la sección de análisis.
 
   CÓMO CAPTURAR DATOS EN LA VENTANA
     - Dimensión: elegir 1D o 2D (abajo a la izquierda).
-    - "El clic en el plano...": elegir "Agregar carga" o "Agregar punto P".
+    - "¿Qué quieres agregar?": elegir "Agregar carga" o "Agregar punto P". Arriba de la
+      gráfica se indica qué agrega el clic (CARGA o PUNTO P) y el botón cambia de nombre.
+      Al agregar puntos P se oculta el cuadro de q (los puntos no llevan carga).
     - Para valores exactos: escribir q en "Carga q (C)", la posición en "x (m)" y
-      "y (m)" y pulsar "Aplicar en (x, y)". (En 1D solo aparece el cuadro x.)
+      "y (m)" y pulsar "Agregar carga en (x, y)" (o Enter). (En 1D solo aparece el cuadro x.)
     - Clic izquierdo sobre una carga: la elige como carga objetivo (aro dorado).
     - Clic derecho sobre una carga o punto: lo borra.
     - Unidades: cargas en coulombs (1 µC = 1e-6), posiciones en metros.
@@ -65,7 +67,7 @@ como apoyo para la sección de análisis.
 
   Pasos:
     1. Pulsar "Borrar todo". Elegir Dimensión = 1D y "Agregar carga".
-    2. Para cada carga: escribir q y x, y pulsar "Aplicar en (x, y)".
+    2. Para cada carga: escribir q y x, y pulsar "Agregar carga en (x)".
     3. Dar clic izquierdo sobre q2 para elegirla como carga objetivo.
     4. En "Agregar punto P", agregar 3 puntos cualesquiera del eje (por ejemplo
        x = 1.5, 4.5 y 8) para que el panel quede completo.
@@ -103,7 +105,7 @@ como apoyo para la sección de análisis.
 
   Pasos:
     1. Pulsar "Borrar todo". Elegir Dimensión = 2D y "Agregar carga".
-    2. Agregar las cuatro cargas con "Aplicar en (x, y)".
+    2. Agregar las cuatro cargas con "Agregar carga en (x, y)".
     3. Dar clic izquierdo sobre q1 (debe quedar con aro dorado).
 
   Anotar de la tabla "FUERZAS SOBRE q1":
@@ -131,7 +133,7 @@ como apoyo para la sección de análisis.
 
   Pasos:
     1. Con las cargas de la Prueba 2 en pantalla, elegir "Agregar punto P".
-    2. Escribir x, y de cada punto y pulsar "Aplicar en (x, y)".
+    2. Escribir x, y de cada punto y pulsar "Agregar punto P en (x, y)".
 
   Anotar de la tabla "CAMPO ELÉCTRICO TOTAL":
     - Para cada punto: Ex, Ey, |E| y ángulo θ.
@@ -180,15 +182,22 @@ como apoyo para la sección de análisis.
   NO se agrega. Se recomienda juntar varias en una o dos capturas:
   evidencia/validaciones_1.png, evidencia/validaciones_2.png, ...
 
-  PRUEBA 5 – Texto en lugar de número en q
-    Escribir  abc  en "Carga q (C)", poner x = 0, y = 0 y pulsar "Aplicar en (x, y)".
-    Esperado: "El valor de q debe ser un número (ej. 1e-6 o -2e-6)."
-    Repetir con el cuadro vacío y con  1,5e-6  (coma decimal): mismo mensaje.
+  PRUEBA 5 – Letras en q
+    Dar clic en "Carga q (C)" e intentar escribir  abc  (o una coma: 1,5e-6).
+    Esperado: las letras y la coma NO aparecen en el cuadro y abajo sale
+    "'a' no se acepta: escribe solo números (ej. 1.5, -2, 1e-6)."
+    Luego escribir algo con caracteres válidos pero sin sentido, por ejemplo  1e-e,
+    poner x = 0, y = 0 y pulsar "Agregar carga en (x, y)".
+    Esperado: arriba del cuadro "q no es un número válido" y, al pulsar,
+    "El valor de q debe ser un número (ej. 1e-6, -2e-6 o 1x10^-6)."
+    Repetir con el cuadro de q vacío: mismo mensaje.
 
-  PRUEBA 6 – Texto en las coordenadas
-    Escribir q = 1e-6, x = hola, y = 0 y pulsar "Aplicar".
+  PRUEBA 6 – Letras en las coordenadas
+    Intentar escribir  hola  en "x (m)" y en "y (m)".
+    Esperado: no se escribe nada y sale el aviso "'h' no se acepta ...".
+    Dejar x vacío (o escribir  1e-) y pulsar "Agregar carga en (x, y)".
     Esperado: "La coordenada x debe ser un número ...".
-    Repetir con x = 0, y = hola → "La coordenada y debe ser un número ...".
+    Repetir con x = 0 y el cuadro y vacío → "La coordenada y debe ser un número ...".
 
   PRUEBA 7 – Carga igual a cero
     q = 0 en cualquier posición.
