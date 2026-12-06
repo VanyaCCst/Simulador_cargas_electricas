@@ -1,0 +1,20 @@
+# Dependencias del Simulador de cargas eléctricas
+#
+# Requisito previo: Python 3.9 o superior (https://www.python.org/downloads/)
+#   En Windows, al instalar Python marca la casilla "Add Python to PATH".
+#
+# Instalación (desde la carpeta del proyecto):
+#   pip install -r requirements.txt
+#   (si "pip" no se reconoce, usa:  python -m pip install -r requirements.txt)
+#
+# Ejecución:
+#   python simulador.py        (en macOS/Linux puede ser: python3 simulador.py)
+#
+# Nota para Linux: la ventana usa Tkinter, que en algunas distribuciones no viene
+# con Python. Si aparece un error de "tkinter", instálalo con:
+#   sudo apt install python3-tk        (Ubuntu/Debian)
+#   sudo dnf install python3-tkinter   (Fedora)
+# En Windows y macOS (Python de python.org) Tkinter ya viene incluido.
+
+numpy>=1.23,<3
+matplotlib>=3.9,<4

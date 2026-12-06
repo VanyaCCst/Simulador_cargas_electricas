@@ -1,0 +1,336 @@
+===========================================================================================
+  PLAN DE PRUEBAS – Simulador de cargas eléctricas
+  Mecánica y Electromagnetismo – Proyecto final (tercer parcial) – Grupo 2CV2
+===========================================================================================
+
+Este documento explica, paso a paso, cada prueba que hay que hacer con el simulador.
+Las pruebas 1 a 4 son las que pide el enunciado para el reporte (casos 1, 2 y 3 y el
+cálculo manual). Las demás sirven como evidencia de que las validaciones funcionan y
+como apoyo para la sección de análisis.
+
+-------------------------------------------------------------------------------------------
+  0. PREPARACIÓN (hacerlo una sola vez)
+-------------------------------------------------------------------------------------------
+
+  1. Instalar Python 3.9 o superior (en Windows, marcar "Add Python to PATH").
+  2. Abrir una terminal en la carpeta del proyecto e instalar las dependencias:
+         pip install -r requirements.txt
+  3. Ejecutar el simulador:
+         python simulador.py
+  4. Crear la carpeta  evidencia/  dentro del proyecto para guardar las capturas.
+
+  CÓMO GUARDAR UNA CAPTURA
+    - Con el ícono del disquete (💾) de la barra inferior de la ventana, o
+    - con la herramienta de recortes de Windows (Win + Shift + S).
+    Guardar cada captura en  evidencia/  con el nombre que indica cada prueba.
+    La captura debe mostrar la gráfica Y el panel de resultados (las entradas y
+    los resultados se ven en el panel).
+
+  CÓMO CAPTURAR DATOS EN LA VENTANA
+    - Dimensión: elegir 1D o 2D (abajo a la izquierda).
+    - "El clic en el plano...": elegir "Agregar carga" o "Agregar punto P".
+    - Para valores exactos: escribir q en "Carga q (C)", la posición en "x (m)" y
+      "y (m)" y pulsar "Aplicar en (x, y)". (En 1D solo aparece el cuadro x.)
+    - Clic izquierdo sobre una carga: la elige como carga objetivo (aro dorado).
+    - Clic derecho sobre una carga o punto: lo borra.
+    - Unidades: cargas en coulombs (1 µC = 1e-6), posiciones en metros.
+
+  QUÉ ANOTAR EN CADA PRUEBA (copiar esta plantilla en el reporte o en una hoja)
+    Prueba n.º: ____   Fecha: ________   Quién la hizo: ______________________
+    Datos de entrada (con unidades): __________________________________________
+    Resultado del programa: ___________________________________________________
+    Resultado esperado: _______________________________________________________
+    ¿Coincide?  Sí / No       Captura: evidencia/______________________.png
+    Observaciones: ____________________________________________________________
+
+  Los datos propuestos en cada prueba son una sugerencia: pueden usar otros, siempre
+  que cumplan lo que pide la prueba. Si cambian los datos, anótenlos.
+
+
+===========================================================================================
+  A. CASOS OBLIGATORIOS DEL ENUNCIADO
+===========================================================================================
+
+-------------------------------------------------------------------------------------------
+  PRUEBA 1 – Caso 1: una dimensión (fuerza sobre una carga y su sentido)
+-------------------------------------------------------------------------------------------
+  Objetivo: al menos 2 cargas sobre el eje x; obtener la fuerza sobre una carga
+  elegida e indicar su sentido (+x o −x).
+
+  Datos propuestos:
+      q1 = +4 µC  (4e-6)   en x = 0 m
+      q2 = −2 µC  (-2e-6)  en x = 3 m
+      q3 = +1 µC  (1e-6)   en x = 6 m
+      Carga objetivo: q2
+
+  Pasos:
+    1. Pulsar "Borrar todo". Elegir Dimensión = 1D y "Agregar carga".
+    2. Para cada carga: escribir q y x, y pulsar "Aplicar en (x, y)".
+    3. Dar clic izquierdo sobre q2 para elegirla como carga objetivo.
+    4. En "Agregar punto P", agregar 3 puntos cualesquiera del eje (por ejemplo
+       x = 1.5, 4.5 y 8) para que el panel quede completo.
+
+  Anotar de la tabla "FUERZAS SOBRE q2":
+    - Distancia r a cada carga.
+    - |F| de cada fuerza individual, su sentido (+x/−x) y si es atracción o repulsión.
+    - Fuerza neta: magnitud y sentido.
+    - Línea "Comprobación" (F = qE).
+
+  Qué revisar:
+    - La tabla NO debe incluir a q2 actuando sobre sí misma.
+    - Cargas de signo contrario → "Atracción"; mismo signo → "Repulsión".
+    - Las flechas naranjas (individuales) y la verde (neta) apuntan en el sentido
+      que dice la tabla.
+    - La comprobación q·E debe dar el mismo valor que la fuerza neta.
+
+  Captura: evidencia/caso1_1d.png
+
+  Para el reporte: explicar por qué cada fuerza va hacia +x o −x según los signos
+  y por qué la neta tiene el sentido que tiene (qué carga "gana" y por qué).
+
+-------------------------------------------------------------------------------------------
+  PRUEBA 2 – Caso 2: dos dimensiones (fuerzas individuales, componentes y neta)
+-------------------------------------------------------------------------------------------
+  Objetivo: al menos 3 cargas en el plano; obtener las fuerzas sobre una carga
+  elegida con sus componentes x e y, y la fuerza neta.
+
+  Datos propuestos:
+      q1 = +2 µC  (2e-6)    en (0, 0) m
+      q2 = −4 µC  (-4e-6)   en (2, 0) m
+      q3 = +3 µC  (3e-6)    en (1, 2) m
+      q4 = −1 µC  (-1e-6)   en (-1, 1) m
+      Carga objetivo: q1
+
+  Pasos:
+    1. Pulsar "Borrar todo". Elegir Dimensión = 2D y "Agregar carga".
+    2. Agregar las cuatro cargas con "Aplicar en (x, y)".
+    3. Dar clic izquierdo sobre q1 (debe quedar con aro dorado).
+
+  Anotar de la tabla "FUERZAS SOBRE q1":
+    - Para cada carga: r, Fx, Fy, |F| y tipo (atracción/repulsión).
+    - Fuerza neta: Fx, Fy, |F| y ángulo θ (medido desde +x).
+    - Línea "Comprobación".
+
+  Qué revisar:
+    - Hay una fila por cada otra carga (3 filas) y ninguna para q1.
+    - El signo de Fx y Fy es coherente con la posición: una fuerza de atracción
+      apunta HACIA la otra carga; una de repulsión, en sentido CONTRARIO.
+    - La suma de las Fx individuales es igual a la Fx neta (igual con Fy).
+    - El ángulo θ coincide con la dirección de la flecha verde.
+
+  Captura: evidencia/caso2_2d.png
+
+-------------------------------------------------------------------------------------------
+  PRUEBA 3 – Caso 3: campo eléctrico en al menos 3 puntos
+-------------------------------------------------------------------------------------------
+  Objetivo: calcular el campo total en al menos 3 puntos definidos por el usuario,
+  con sus componentes y su magnitud.
+
+  Datos propuestos: las mismas cuatro cargas de la Prueba 2 y los puntos
+      P1 = (1, 1) m      P2 = (3, 2) m      P3 = (−2, −1) m
+
+  Pasos:
+    1. Con las cargas de la Prueba 2 en pantalla, elegir "Agregar punto P".
+    2. Escribir x, y de cada punto y pulsar "Aplicar en (x, y)".
+
+  Anotar de la tabla "CAMPO ELÉCTRICO TOTAL":
+    - Para cada punto: Ex, Ey, |E| y ángulo θ.
+
+  Qué revisar:
+    - Cerca de una carga positiva el campo apunta alejándose de ella; cerca de una
+      negativa, hacia ella (comparar con las flechas grises del mapa).
+    - Las flechas moradas de cada punto apuntan en la dirección indicada por θ.
+    - Un punto más cercano a las cargas suele tener |E| mayor (flecha más larga).
+
+  Captura: evidencia/caso3_campo.png
+
+  Opcional: repetir en 1D (3 puntos sobre el eje con las cargas de la Prueba 1)
+  y anotar Ex, |E| y sentido.  Captura: evidencia/caso3_campo_1d.png
+
+-------------------------------------------------------------------------------------------
+  PRUEBA 4 – Cálculo manual (comprobar al menos un resultado)
+-------------------------------------------------------------------------------------------
+  Objetivo: verificar a mano un resultado del programa y mostrar el cálculo en el
+  reporte.  Constante: k = 8.99 × 10^9 N·m²/C².
+
+  4a. Una fuerza individual de la Prueba 2 (por ejemplo, la de q2 sobre q1):
+    1. Diferencias de posición (de la otra carga hacia la carga objetivo):
+           Δx = x_objetivo − x_otra        Δy = y_objetivo − y_otra
+    2. Distancia:                      r = √(Δx² + Δy²)
+    3. Magnitud (ley de Coulomb):      F = k·|q1·q2| / r²
+    4. Componentes:  si es repulsión   Fx = F·(Δx/r),  Fy = F·(Δy/r)
+                     si es atracción   Fx = −F·(Δx/r), Fy = −F·(Δy/r)
+    5. Comparar r, F, Fx y Fy con la fila correspondiente de la tabla.
+
+  4b. (Recomendado) La fuerza neta: sumar a mano las Fx y las Fy de todas las
+      filas, calcular |F| = √(Fx² + Fy²) y θ = atan2(Fy, Fx), y comparar.
+
+  4c. (Opcional) El campo en un punto de la Prueba 3:
+      para cada carga, E_i = k·q_i / r_i² (con signo), Ex_i = E_i·(Δx/r_i),
+      Ey_i = E_i·(Δy/r_i), donde Δ = punto − carga; sumar todas las contribuciones.
+
+  Qué revisar: los valores deben coincidir en las 3 cifras significativas que
+  muestra el programa (diferencias en la última cifra se deben al redondeo).
+
+
+===========================================================================================
+  B. VALIDACIONES DE ENTRADA (el programa debe rechazar datos inválidos)
+===========================================================================================
+  En cada prueba, el mensaje de error aparece en rojo abajo a la derecha y el dato
+  NO se agrega. Se recomienda juntar varias en una o dos capturas:
+  evidencia/validaciones_1.png, evidencia/validaciones_2.png, ...
+
+  PRUEBA 5 – Texto en lugar de número en q
+    Escribir  abc  en "Carga q (C)", poner x = 0, y = 0 y pulsar "Aplicar en (x, y)".
+    Esperado: "El valor de q debe ser un número (ej. 1e-6 o -2e-6)."
+    Repetir con el cuadro vacío y con  1,5e-6  (coma decimal): mismo mensaje.
+
+  PRUEBA 6 – Texto en las coordenadas
+    Escribir q = 1e-6, x = hola, y = 0 y pulsar "Aplicar".
+    Esperado: "La coordenada x debe ser un número ...".
+    Repetir con x = 0, y = hola → "La coordenada y debe ser un número ...".
+
+  PRUEBA 7 – Carga igual a cero
+    q = 0 en cualquier posición.
+    Esperado: "|q| debe estar entre 1e-18 C y 1000 C (y no ser 0)."
+
+  PRUEBA 8 – Carga fuera de rango
+    q = 5000 y luego q = 1e-20.
+    Esperado: el mismo mensaje de la Prueba 7. Probar también  nan  e  inf :
+    "El valor de q debe ser un número ...".
+
+  PRUEBA 9 – Coordenadas fuera de rango
+    q = 1e-6, x = 2000000, y = 0.
+    Esperado: "Las coordenadas deben estar entre -1e+06 y 1e+06 m."
+
+  PRUEBA 10 – Dos cargas en la misma posición
+    Agregar q = 1e-6 en (1, 1) y después otra carga en (1, 1).
+    Esperado: "Ya hay una carga ahí (deben estar separadas al menos 1 µm)."
+    Probar también una segunda carga en (1.0000005, 1): mismo mensaje.
+
+  PRUEBA 11 – Punto P sobre una carga (no calcular el campo en una carga)
+    Con una carga en (1, 1), elegir "Agregar punto P" y aplicar en (1, 1).
+    Esperado: "El punto P no puede estar encima de una carga (mínimo 1 µm)."
+
+  PRUEBA 12 – Carga sobre un punto P
+    Con un punto P en (2, 2), elegir "Agregar carga" y aplicar en (2, 2).
+    Esperado: "Ahí hay un punto P: el campo no se puede calcular sobre una carga."
+
+  PRUEBA 13 – No calcular la fuerza de una carga sobre sí misma
+    En la Prueba 2, elegir sucesivamente q1, q2, q3 y q4 como carga objetivo.
+    Esperado: la tabla "FUERZAS SOBRE qN" nunca tiene una fila para la propia qN.
+
+  PRUEBA 14 – Mínimo de cargas (2 en 1D, 3 en 2D)
+    En 2D con solo 2 cargas: el panel dice "Faltan 1 carga(s) (mínimo 3 en 2D)" y
+    no muestra fuerzas. En 1D con 1 carga: "Faltan 1 carga(s) (mínimo 2 en 1D)".
+
+  PRUEBA 15 – Mínimo de puntos de campo
+    Con 0, 1 o 2 puntos P, el panel indica "Faltan N punto(s) P (mínimo 3)".
+
+  PRUEBA 16 – Máximo de cargas y puntos
+    Intentar agregar una 7.ª carga → "Máximo 6 cargas."
+    Intentar agregar un 6.º punto → "Máximo 5 puntos P."
+
+  PRUEBA 17 – Cambio entre 1D y 2D
+    a) En 2D, agregar una carga en (0, 3) y cambiar a 1D.
+       Esperado: "Modo 1D: se borraron las cargas y puntos fuera del eje x."
+    b) En 1D, agregar cargas y cambiar a 2D. Esperado: las cargas se conservan.
+    c) En 1D, verificar que el cuadro "y (m)" desaparece.
+
+
+===========================================================================================
+  C. INTERACCIÓN CON LA VENTANA
+===========================================================================================
+
+  PRUEBA 18 – Borrar con clic derecho
+    Con 4 cargas, dar clic derecho sobre q2.
+    Esperado: q2 desaparece y las demás se renumeran (q3 pasa a ser q2, etc.).
+    Si se borra la carga objetivo, la nueva carga objetivo pasa a ser q1.
+    Repetir con un punto P.
+
+  PRUEBA 19 – Cambiar la carga objetivo
+    Dar clic izquierdo sobre otra carga. Esperado: el aro dorado se mueve, la tabla
+    cambia a "FUERZAS SOBRE" esa carga y las flechas se dibujan desde ella.
+
+  PRUEBA 20 – Agregar con clic
+    Con "Agregar carga", dar clic en una zona vacía del plano.
+    Esperado: aparece una carga con el valor de q escrito (posición redondeada).
+
+  PRUEBA 21 – Ajustar vista
+    Agregar una carga en x = 50, y = 0 (fuera de la vista).
+    Esperado: la gráfica se amplía sola para mostrarla. Hacer zoom con la lupa y
+    luego pulsar "Ajustar vista": vuelve a encuadrar todo.
+
+  PRUEBA 22 – Zoom sin agregar cargas
+    Activar la lupa o la cruz de desplazamiento de la barra y dar clic en el plano.
+    Esperado: NO se agrega ninguna carga mientras esa herramienta esté activa.
+
+  PRUEBA 23 – Borrar todo
+    Pulsar "Borrar todo". Esperado: se eliminan cargas y puntos y el panel vuelve
+    a mostrar "CÓMO USAR".
+
+
+===========================================================================================
+  D. PRUEBAS FÍSICAS DE APOYO PARA EL ANÁLISIS
+===========================================================================================
+  Sirven para la parte del reporte que pide explicar atracción/repulsión, el efecto
+  del signo y de la distancia, y qué representan la fuerza neta y el campo.
+
+  PRUEBA 24 – Efecto del signo
+    En 1D: q1 = +1e-6 en x = 0 y q2 = +1e-6 en x = 1; objetivo q2. Anotar F y sentido.
+    Borrar q1 y volver a agregarla con −1e-6.
+    Esperado: misma magnitud, pero cambia de "Repulsión" a "Atracción" y el sentido
+    se invierte.   Captura: evidencia/analisis_signo.png
+
+  PRUEBA 25 – Efecto de la distancia (ley del inverso del cuadrado)
+    En 1D: q1 = 1e-6 en x = 0 y q2 = 1e-6 en x = 1; anotar |F|.
+    Mover q2 a x = 2 (borrarla y agregarla de nuevo) y anotar |F|; luego a x = 3.
+    Esperado: al duplicar la distancia la fuerza queda en 1/4; al triplicarla, en 1/9.
+    Captura: evidencia/analisis_distancia.png
+
+  PRUEBA 26 – Fuerza neta nula por simetría
+    En 1D: tres cargas iguales (1e-6) en x = −1, 0 y 1; objetivo la del centro.
+    Esperado: las dos fuerzas individuales son iguales y opuestas; la neta es 0
+    (sentido "nulo"). Agregar un punto P en x = 0.5 y otro en x = −0.5: el campo
+    tiene la misma magnitud y sentido contrario.
+
+  PRUEBA 27 – Tercera ley de Newton
+    En la Prueba 2, anotar la fuerza de q2 sobre q1 (objetivo q1). Después elegir q2
+    como objetivo y anotar la fuerza de q1 sobre q2.
+    Esperado: misma magnitud y componentes con signo contrario.
+
+  PRUEBA 28 – Relación F = qE
+    En cualquier caso, comparar la línea "Comprobación: q·E" con la fuerza neta.
+    Esperado: son iguales. Explicar en el reporte que E es el campo que producen
+    las DEMÁS cargas en la posición de la carga objetivo.
+
+
+===========================================================================================
+  E. ANTES DE ENTREGAR
+===========================================================================================
+
+  PRUEBA 29 – Instalación desde cero siguiendo solo el README
+    En una computadora distinta (o en una carpeta nueva):
+      1. Clonar el repositorio:  git clone <enlace del repositorio>
+      2. Entrar a la carpeta e instalar:  pip install -r requirements.txt
+      3. Ejecutar:  python simulador.py
+    Esperado: la ventana abre sin errores. Anotar sistema operativo y versión de
+    Python ( python --version ). Si algo falla, corregir el README.
+
+  PRUEBA 30 – Misma versión en código, capturas y reporte
+    Verificar que todas las capturas se tomaron con la versión final del programa
+    (si se cambia el código después, repetir las capturas afectadas) y anotar en
+    el reporte el commit o la fecha de la versión entregada.
+
+
+===========================================================================================
+  RESUMEN – QUÉ CAPTURAS DEBEN QUEDAR EN evidencia/
+===========================================================================================
+    caso1_1d.png              Prueba 1  (obligatoria)
+    caso2_2d.png              Prueba 2  (obligatoria)
+    caso3_campo.png           Prueba 3  (obligatoria)
+    caso3_campo_1d.png        Prueba 3  (opcional)
+    validaciones_N.png        Pruebas 5 a 17
+    analisis_signo.png        Prueba 24
+    analisis_distancia.png    Prueba 25
+  El cálculo manual (Prueba 4) va escrito en el reporte, junto al Caso 2.

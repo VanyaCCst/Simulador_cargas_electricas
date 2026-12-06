@@ -1,273 +1,710 @@
 import math
 import numpy as np
-import plotly.graph_objects as go
-import plotly.figure_factory as ff
+import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+from matplotlib.widgets import Button, RadioButtons, TextBox
 
-K = 8.99e9  # Constante de Coulomb (N*m^2/C^2)
+CONSTANTE_COULOMB = 8.99e9  # k (N*m^2/C^2)
 
-def pedir_flotante(mensaje):
-    while True:
-        try:
-            valor = float(input(mensaje))
-            if not math.isnan(valor) and not math.isinf(valor):
-                return valor
-            print("Error: ingresa un número real válido.")
-        except ValueError:
-            print("Error: formato numérico incorrecto.")
 
-def pedir_entero(mensaje, minimo, maximo=None):
-    while True:
-        try:
-            valor = int(input(mensaje))
-            if valor < minimo:
-                print(f"El valor debe ser al menos {minimo}.")
-            elif maximo is not None and valor > maximo:
-                print(f"El valor no puede ser mayor a {maximo}.")
+def sentido_en_eje_x(componente):
+    """Sentido de una componente sobre el eje x (se usa en el modo 1D)."""
+    if componente > 0:
+        return "+x"
+    elif componente < 0:
+        return "-x"
+    return "nulo"
+
+
+class Carga:
+    """Carga eléctrica puntual: su valor q (en C) y su posición (x, y) en metros."""
+
+    def __init__(self, valor, x, y):
+        self.valor = valor
+        self.x = x
+        self.y = y
+
+    def distancia_a(self, x, y):
+        return math.hypot(x - self.x, y - self.y)
+
+    def color_y_signo(self):
+        if self.valor > 0:
+            return "red", "+"
+        elif self.valor < 0:
+            return "blue", "-"
+        return "gray", "0"
+
+
+class PuntoCampo:
+    """Punto del plano donde se calcula el campo eléctrico total."""
+
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    def distancia_a(self, x, y):
+        return math.hypot(x - self.x, y - self.y)
+
+
+class FuerzaIndividual:
+    """Fuerza que otra carga ejerce sobre la carga elegida (carga objetivo)."""
+
+    def __init__(self, numero_otra_carga, distancia, magnitud, interaccion, componente_x, componente_y):
+        self.numero_otra_carga = numero_otra_carga  # 1 para q1, 2 para q2, ...
+        self.distancia = distancia
+        self.magnitud = magnitud
+        self.interaccion = interaccion              # "Atracción", "Repulsión" o "Nula"
+        self.componente_x = componente_x
+        self.componente_y = componente_y
+
+
+class SistemaCargas:
+    """Conjunto de cargas y cálculos de Coulomb, superposición y campo eléctrico."""
+
+    def __init__(self):
+        self.cargas = []
+
+    def __len__(self):
+        return len(self.cargas)
+
+    def __getitem__(self, indice):
+        return self.cargas[indice]
+
+    def existe_carga_en(self, x, y, tolerancia=0.0):
+        for carga in self.cargas:
+            if carga.distancia_a(x, y) <= tolerancia:
+                return True
+        return False
+
+    def agregar_carga(self, carga):
+        if self.existe_carga_en(carga.x, carga.y):
+            return False
+        self.cargas.append(carga)
+        return True
+
+    def eliminar_carga(self, indice):
+        del self.cargas[indice]
+
+    def borrar_todas(self):
+        self.cargas.clear()
+
+    def indice_carga_cercana(self, x, y, tolerancia):
+        """Índice de la carga más cercana a (x, y) dentro de la tolerancia, o None si no hay."""
+        indice_mas_cercano, distancia_mas_corta = None, tolerancia
+        for indice, carga in enumerate(self.cargas):
+            distancia = carga.distancia_a(x, y)
+            if distancia <= distancia_mas_corta:
+                indice_mas_cercano, distancia_mas_corta = indice, distancia
+        return indice_mas_cercano
+
+    def calcular_fuerzas_sobre(self, indice_objetivo):
+        """Ley de Coulomb y superposición: fuerzas individuales y fuerza neta sobre la carga objetivo."""
+        objetivo = self.cargas[indice_objetivo]
+        fuerza_neta_x = 0.0
+        fuerza_neta_y = 0.0
+        lista_fuerzas = []
+
+        for indice, otra in enumerate(self.cargas):
+            if indice == indice_objetivo:
+                continue  # una carga no ejerce fuerza sobre sí misma
+
+            diferencia_x = objetivo.x - otra.x
+            diferencia_y = objetivo.y - otra.y
+            distancia = math.hypot(diferencia_x, diferencia_y)
+
+            magnitud = CONSTANTE_COULOMB * abs(objetivo.valor * otra.valor) / (distancia ** 2)
+            fuerza_con_signo = (CONSTANTE_COULOMB * objetivo.valor * otra.valor) / (distancia ** 2)
+
+            fuerza_x = fuerza_con_signo * (diferencia_x / distancia)
+            fuerza_y = fuerza_con_signo * (diferencia_y / distancia)
+
+            fuerza_neta_x += fuerza_x
+            fuerza_neta_y += fuerza_y
+
+            if objetivo.valor * otra.valor > 0:
+                interaccion = "Repulsión"
+            elif objetivo.valor * otra.valor < 0:
+                interaccion = "Atracción"
             else:
-                return valor
-        except ValueError:
-            print("Error: debes ingresar un número entero.")
+                interaccion = "Nula"
 
-def existe_carga_en(cargas, x, y, tolerancia=0.0):
-    for c in cargas:
-        dist = math.hypot(x - c[1], y - c[2])
-        if dist <= tolerancia:
-            return True
-    return False
+            lista_fuerzas.append(FuerzaIndividual(indice + 1, distancia, magnitud, interaccion, fuerza_x, fuerza_y))
 
-def calcular_fuerzas(cargas, idx_objetivo):
-    q_obj, x_obj, y_obj = cargas[idx_objetivo]
-    fx_total = 0.0
-    fy_total = 0.0
-    lista_fuerzas = []
+        return lista_fuerzas, fuerza_neta_x, fuerza_neta_y
 
-    for i in range(len(cargas)):
-        if i == idx_objetivo:
-            continue
+    def calcular_campo_en(self, x, y, indice_excluido=None):
+        """Campo eléctrico total en (x, y). 'indice_excluido' omite una carga (para comprobar F = qE)."""
+        campo_x = 0.0
+        campo_y = 0.0
 
-        q_i, x_i, y_i = cargas[i]
-        dx = x_obj - x_i
-        dy = y_obj - y_i
-        r = math.hypot(dx, dy)
-
-        magnitud = K * abs(q_obj * q_i) / (r ** 2)
-        f_con_signo = (K * q_obj * q_i) / (r ** 2)
-
-        fx = f_con_signo * (dx / r)
-        fy = f_con_signo * (dy / r)
-
-        fx_total += fx
-        fy_total += fy
-
-        if q_obj * q_i > 0:
-            interaccion = "Repulsión"
-        elif q_obj * q_i < 0:
-            interaccion = "Atracción"
-        else:
-            interaccion = "Nula"
-
-        lista_fuerzas.append((i + 1, r, magnitud, interaccion))
-
-    return lista_fuerzas, fx_total, fy_total
-
-def calcular_campo(cargas, px, py):
-    ex_total = 0.0
-    ey_total = 0.0
-
-    for i in range(len(cargas)):
-        q_i, x_i, y_i = cargas[i]
-        dx = px - x_i
-        dy = py - y_i
-        r = math.hypot(dx, dy)
-
-        e_i = (K * q_i) / (r ** 2)
-        ex_total += e_i * (dx / r)
-        ey_total += e_i * (dy / r)
-
-    return ex_total, ey_total
-
-def graficar_simulacion(cargas, idx_objetivo, fx_total, fy_total, punto_p):
-    fig = go.Figure()
-
-    # Definir límites del plano con un margen de 2 metros
-    lista_x = [punto_p[0]]
-    lista_y = [punto_p[1]]
-    for c in cargas:
-        lista_x.append(c[1])
-        lista_y.append(c[2])
-
-    x_min, x_max = min(lista_x) - 2.0, max(lista_x) + 2.0
-    y_min, y_max = min(lista_y) - 2.0, max(lista_y) + 2.0
-
-    # Malla de vectores normalizados para el campo eléctrico
-    malla_x, malla_y = np.meshgrid(np.linspace(x_min, x_max, 18), np.linspace(y_min, y_max, 18))
-    u = np.zeros_like(malla_x)
-    v = np.zeros_like(malla_y)
-
-    filas, cols = malla_x.shape
-    for i in range(filas):
-        for j in range(cols):
-            px_malla = malla_x[i, j]
-            py_malla = malla_y[i, j]
-            if existe_carga_en(cargas, px_malla, py_malla, tolerancia=0.25):
+        for indice, carga in enumerate(self.cargas):
+            if indice == indice_excluido:
                 continue
-            ex, ey = calcular_campo(cargas, px_malla, py_malla)
-            mag_e = math.hypot(ex, ey)
-            if mag_e > 0:
-                u[i, j] = ex / mag_e
-                v[i, j] = ey / mag_e
+            diferencia_x = x - carga.x
+            diferencia_y = y - carga.y
+            distancia = math.hypot(diferencia_x, diferencia_y)
 
-    campo_vec = ff.create_quiver(
-        malla_x, malla_y, u, v,
-        scale=0.25,
-        arrow_scale=0.3,
-        name="Dirección del Campo E",
-        line=dict(color="lightgray")
-    )
-    fig.add_traces(campo_vec.data)
+            campo_de_la_carga = (CONSTANTE_COULOMB * carga.valor) / (distancia ** 2)
+            campo_x += campo_de_la_carga * (diferencia_x / distancia)
+            campo_y += campo_de_la_carga * (diferencia_y / distancia)
 
-    # Dibujar cargas
-    for i in range(len(cargas)):
-        q, x, y = cargas[i]
-        if q > 0:
-            color_carga, signo = "red", "+"
-        elif q < 0:
-            color_carga, signo = "blue", "-"
+        return campo_x, campo_y
+
+
+class SimuladorInteractivo:
+    """Ventana donde se agregan cargas y puntos con el mouse y se recalcula todo al instante."""
+
+    MINIMO_CARGAS = {"1D": 2, "2D": 3}
+    MINIMO_PUNTOS = 3
+    MAXIMO_CARGAS = 6
+    MAXIMO_PUNTOS = 5
+    MODO_AGREGAR_CARGA = "Agregar carga"
+    MODO_AGREGAR_PUNTO = "Agregar punto P"
+    COLOR_FUERZA_INDIVIDUAL = "darkorange"
+    COLOR_FUERZA_NETA = "green"
+    COLOR_CAMPO = "purple"
+    COLOR_MAPA_CAMPO = "#b0b0b0"
+    # Límites de entrada: evitan desbordes numéricos (inf/nan) y divisiones entre casi 0
+    CARGA_MINIMA = 1e-18         # |q| mínimo (C); q = 0 no se acepta
+    CARGA_MAXIMA = 1e3           # |q| máximo (C)
+    COORDENADA_MAXIMA = 1e6      # |x| y |y| máximos (m)
+    SEPARACION_MINIMA = 1e-6     # distancia mínima entre cargas y puntos (m)
+
+    def __init__(self):
+        self.sistema = SistemaCargas()
+        self.puntos = []
+        self.indice_objetivo = None
+        self.dimension = "2D"
+        self.modo = self.MODO_AGREGAR_CARGA
+
+        self.figura = plt.figure(figsize=(14, 8.2))
+        if self.figura.canvas.manager is not None:
+            self.figura.canvas.manager.set_window_title("Simulador de cargas eléctricas")
+
+        # Zona de la gráfica (izquierda) y zona del panel de resultados (derecha)
+        self.grafica = self.figura.add_axes([0.05, 0.25, 0.55, 0.69])
+        self.panel_resultados = self.figura.add_axes([0.62, 0.25, 0.37, 0.69])
+
+        self._crear_controles()
+        self._ajustar_vista()
+        self.figura.canvas.mpl_connect("button_press_event", self._al_hacer_clic)
+        self.redibujar()
+
+    # ---------- Propiedades de apoyo ----------
+
+    @property
+    def es_una_dimension(self):
+        return self.dimension == "1D"
+
+    @property
+    def minimo_cargas(self):
+        return self.MINIMO_CARGAS[self.dimension]
+
+    @property
+    def se_pueden_calcular_fuerzas(self):
+        return len(self.sistema) >= self.minimo_cargas and self.indice_objetivo is not None
+
+    def _ancho_vista(self):
+        x_minimo, x_maximo = self.grafica.get_xlim()
+        return x_maximo - x_minimo
+
+    # ---------- Controles ----------
+
+    def _crear_controles(self):
+        self.figura.text(0.02, 0.185, "Dimensión", fontsize=9, weight="bold")
+        self.selector_dimension = RadioButtons(self.figura.add_axes([0.02, 0.03, 0.06, 0.14]),
+                                               ("1D", "2D"), active=1)
+        self.selector_dimension.on_clicked(self._cambiar_dimension)
+
+        self.figura.text(0.095, 0.185, "El clic en el plano...", fontsize=9, weight="bold")
+        self.selector_modo = RadioButtons(self.figura.add_axes([0.095, 0.03, 0.12, 0.14]),
+                                          (self.MODO_AGREGAR_CARGA, self.MODO_AGREGAR_PUNTO))
+        self.selector_modo.on_clicked(self._cambiar_modo)
+
+        # Tres filas alineadas: cajas de datos (izquierda) y botones (derecha)
+        filas_y = (0.128, 0.079, 0.030)
+        alto_fila = 0.040
+
+        self.figura.text(0.235, 0.185, "Datos", fontsize=9, weight="bold")
+        self.caja_carga = TextBox(self.figura.add_axes([0.31, filas_y[0], 0.12, alto_fila]),
+                                  "Carga q (C) ", initial="1e-6")
+        self.caja_x = TextBox(self.figura.add_axes([0.31, filas_y[1], 0.12, alto_fila]), "x (m) ", initial="")
+        self.caja_y = TextBox(self.figura.add_axes([0.31, filas_y[2], 0.12, alto_fila]), "y (m) ", initial="")
+
+        self.figura.text(0.45, 0.185, "Acciones", fontsize=9, weight="bold")
+        self.boton_aplicar = Button(self.figura.add_axes([0.45, filas_y[0], 0.15, alto_fila]),
+                                    "Aplicar en (x, y)")
+        self.boton_aplicar.on_clicked(self._al_pulsar_aplicar)
+        self.boton_ajustar_vista = Button(self.figura.add_axes([0.45, filas_y[1], 0.15, alto_fila]),
+                                          "Ajustar vista")
+        self.boton_ajustar_vista.on_clicked(self._al_pulsar_ajustar_vista)
+        self.boton_borrar_todo = Button(self.figura.add_axes([0.45, filas_y[2], 0.15, alto_fila]),
+                                        "Borrar todo")
+        self.boton_borrar_todo.on_clicked(self._al_pulsar_borrar_todo)
+
+        self.texto_mensaje = self.figura.text(0.63, 0.09, "", fontsize=10, color="darkgreen", wrap=True)
+
+    @staticmethod
+    def _convertir_a_numero(texto):
+        """Convierte el texto a número; rechaza texto no numérico, nan e infinito."""
+        numero = float(texto)
+        if math.isnan(numero) or math.isinf(numero):
+            raise ValueError
+        return numero
+
+    def _mostrar_mensaje(self, texto, es_error=False):
+        self.texto_mensaje.set_text(texto)
+        self.texto_mensaje.set_color("darkred" if es_error else "darkgreen")
+
+    # ---------- Acciones del usuario ----------
+
+    def _cambiar_dimension(self, dimension_elegida):
+        if dimension_elegida == self.dimension:
+            return
+        hay_algo_fuera_del_eje = (any(carga.y != 0 for carga in self.sistema)
+                                  or any(punto.y != 0 for punto in self.puntos))
+        if dimension_elegida == "1D" and hay_algo_fuera_del_eje:
+            self._borrar_cargas_y_puntos()
+            self._mostrar_mensaje("Modo 1D: se borraron las cargas y puntos fuera del eje x.")
         else:
-            color_carga, signo = "gray", "0"
+            self._mostrar_mensaje(f"Modo {dimension_elegida}")
+        self.dimension = dimension_elegida
+        self.caja_y.ax.set_visible(not self.es_una_dimension)  # en 1D no se pide y
+        self._ajustar_vista()
+        self.redibujar()
 
-        fig.add_trace(go.Scatter(
-            x=[x], y=[y],
-            mode="markers+text",
-            marker=dict(size=20, color=color_carga, line=dict(width=2, color="black")),
-            text=[f"q{i+1} ({signo})"],
-            textposition="top center",
-            name=f"q{i+1} = {q:.2e} C"
-        ))
+    def _cambiar_modo(self, modo_elegido):
+        self.modo = modo_elegido
+        self._mostrar_mensaje(f"El clic ahora sirve para: {modo_elegido.lower()}")
+        self.figura.canvas.draw_idle()
 
-    # Vector de fuerza neta sobre la carga elegida
-    mag_f = math.hypot(fx_total, fy_total)
-    if mag_f > 0:
-        _, x_obj, y_obj = cargas[idx_objetivo]
-        escala_f = 1.2 / mag_f
-        fig.add_annotation(
-            x=x_obj + fx_total * escala_f,
-            y=y_obj + fy_total * escala_f,
-            ax=x_obj, ay=y_obj,
-            xref="x", yref="y", axref="x", ayref="y",
-            showarrow=True, arrowhead=3, arrowsize=1.5, arrowwidth=3, arrowcolor="green"
-        )
+    def _al_hacer_clic(self, evento):
+        if evento.inaxes is not self.grafica or evento.xdata is None:
+            return
+        barra_herramientas = getattr(self.figura.canvas, "toolbar", None)
+        if barra_herramientas is not None and barra_herramientas.mode != "":
+            return  # el usuario está usando zoom o desplazamiento
 
-    # Punto P y vector de campo eléctrico en P
-    px, py = punto_p
-    ex_p, ey_p = calcular_campo(cargas, px, py)
-    mag_ep = math.hypot(ex_p, ey_p)
+        x = evento.xdata
+        y = 0.0 if self.es_una_dimension else evento.ydata
+        tolerancia = 0.03 * self._ancho_vista()
+        indice_carga = self.sistema.indice_carga_cercana(x, y, tolerancia)
+        indice_punto = self._indice_punto_cercano(x, y, tolerancia)
 
-    fig.add_trace(go.Scatter(
-        x=[px], y=[py],
-        mode="markers+text",
-        marker=dict(size=12, symbol="x", color="purple"),
-        text=[f"P({px}, {py})"],
-        textposition="bottom center",
-        name=f"Punto P ({mag_ep:.2e} N/C)"
-    ))
-
-    if mag_ep > 0:
-        escala_e = 1.2 / mag_ep
-        fig.add_annotation(
-            x=px + ex_p * escala_e,
-            y=py + ey_p * escala_e,
-            ax=px, ay=py,
-            xref="x", yref="y", axref="x", ayref="y",
-            showarrow=True, arrowhead=3, arrowsize=1.5, arrowwidth=3, arrowcolor="purple"
-        )
-
-    # Animación de desplazamiento inicial de la carga objetivo
-    if mag_f > 0:
-        _, x0, y0 = cargas[idx_objetivo]
-        fig.add_trace(go.Scatter(
-            x=[x0], y=[y0],
-            mode="markers",
-            marker=dict(size=22, color="gold", line=dict(width=2, color="black")),
-            name=f"Movimiento q{idx_objetivo+1} (F = {mag_f:.2e} N)"
-        ))
-        traza_anim = len(fig.data) - 1
-        paso_x = (fx_total / mag_f) * 0.12
-        paso_y = (fy_total / mag_f) * 0.12
-
-        cuadros = []
-        for k in range(25):
-            cuadros.append(go.Frame(
-                data=[go.Scatter(x=[x0 + paso_x * k], y=[y0 + paso_y * k])],
-                traces=[traza_anim]
-            ))
-
-        fig.frames = cuadros
-        fig.update_layout(
-            updatemenus=[dict(
-                type="buttons",
-                showactive=False,
-                x=0.0, y=1.18,
-                buttons=[dict(
-                    label="Simular movimiento",
-                    method="animate",
-                    args=[None, dict(frame=dict(duration=50, redraw=True), fromcurrent=True)]
-                )]
-            )]
-        )
-
-    fig.update_layout(
-        title="Simulador de cargas electricas (Verde: Fuerza neta, Morado: Campo en P)",
-        xaxis_title="X (m)",
-        yaxis_title="Y (m)",
-        yaxis=dict(scaleanchor="x", scaleratio=1),
-        template="plotly_white"
-    )
-
-    fig.write_html("simulacion_cargas.html", auto_open=True)
-
-def main():
-    print("Simulador")
-    num_cargas = pedir_entero("¿Cuántas cargas deseas ingresar? (Mínimo 2): ", minimo=2)
-    cargas = []
-
-    for i in range(num_cargas):
-        print(f"\n Carga {i + 1} ")
-        q = pedir_flotante("Valor de la carga q (en Coulombs, ej. 1e-6): ")
-        while True:
-            x = pedir_flotante("Coordenada X en metros: ")
-            y = pedir_flotante("Coordenada Y en metros: ")
-            if existe_carga_en(cargas, x, y):
-                print("Ya hay un valor en esas coordenadas. Ingresa otras coordenadas.")
+        boton_izquierdo, boton_derecho = 1, 3
+        if evento.button == boton_derecho:
+            if indice_carga is not None:
+                self._eliminar_carga(indice_carga)
+            elif indice_punto is not None:
+                del self.puntos[indice_punto]
+                self._mostrar_mensaje(f"Punto P{indice_punto + 1} eliminado (los demás se renumeran).")
+        elif evento.button == boton_izquierdo:
+            if indice_carga is not None:
+                self.indice_objetivo = indice_carga
+                self._mostrar_mensaje(f"Carga objetivo: q{indice_carga + 1}")
+            elif indice_punto is not None:
+                self._mostrar_mensaje("Ahí ya hay un punto P.", es_error=True)
             else:
-                break
-        cargas.append((q, x, y))
+                # Redondea según el zoom: con una vista de 10 m, a 0.1 m (el + 0.0 evita "-0")
+                decimales = max(0, -math.floor(math.log10(self._ancho_vista() / 100)))
+                self._agregar_en_posicion(round(x, decimales) + 0.0, round(y, decimales) + 0.0)
+        self.redibujar()
 
-    idx_objetivo = pedir_entero(f"\n¿Sobre qué carga deseas calcular la fuerza neta? (1 a {num_cargas}): ", 1, num_cargas) - 1
-    detalles, fx, fy = calcular_fuerzas(cargas, idx_objetivo)
-    f_neta = math.hypot(fx, fy)
-    angulo_f = math.degrees(math.atan2(fy, fx))
-
-    print(f"\nResultados de fuerza sobre q{idx_objetivo + 1}:")
-    for idx_otra, dist, mag, tipo in detalles:
-        print(f"  - Con q{idx_otra}: r = {dist:.3f} m | |F| = {mag:.3e} N ({tipo})")
-    print(f"  Fuerza resultante: Fx = {fx:.3e} N, Fy = {fy:.3e} N | |F| = {f_neta:.3e} N (θ = {angulo_f:.2f}°)")
-
-    print("\n Cálculo de Campo Eléctrico en un punto P")
-    while True:
-        px = pedir_flotante("Coordenada X del punto P en metros: ")
-        py = pedir_flotante("Coordenada Y del punto P en metros: ")
-        if existe_carga_en(cargas, px, py):
-            print("El punto P no puede estar encima de una carga.")
+    def _al_pulsar_aplicar(self, _evento):
+        """Agrega una carga o un punto en las coordenadas escritas en las cajas x e y."""
+        try:
+            x = self._convertir_a_numero(self.caja_x.text)
+        except ValueError:
+            self._mostrar_mensaje("La coordenada x debe ser un número (ej. 3 o -1.5).", es_error=True)
+            self.figura.canvas.draw_idle()
+            return
+        if self.es_una_dimension:
+            y = 0.0  # en 1D todo está sobre el eje x
         else:
-            break
+            try:
+                y = self._convertir_a_numero(self.caja_y.text)
+            except ValueError:
+                self._mostrar_mensaje("La coordenada y debe ser un número (ej. 0 o 2.5).", es_error=True)
+                self.figura.canvas.draw_idle()
+                return
+        self._agregar_en_posicion(x, y)
+        if not self._esta_en_vista(x, y):
+            self._ajustar_vista()
+        self.redibujar()
 
-    ex, ey = calcular_campo(cargas, px, py)
-    e_neto = math.hypot(ex, ey)
-    angulo_e = math.degrees(math.atan2(ey, ex))
-    print(f"Campo en P({px}, {py}): Ex = {ex:.3e} N/C, Ey = {ey:.3e} N/C | |E| = {e_neto:.3e} N/C (θ = {angulo_e:.2f}°)")
+    def _agregar_en_posicion(self, x, y):
+        if self.modo == self.MODO_AGREGAR_CARGA:
+            self._agregar_carga(x, y)
+        else:
+            self._agregar_punto(x, y)
 
-    graficar_simulacion(cargas, idx_objetivo, fx, fy, (px, py))
+    def _agregar_carga(self, x, y):
+        if len(self.sistema) >= self.MAXIMO_CARGAS:
+            self._mostrar_mensaje(f"Máximo {self.MAXIMO_CARGAS} cargas.", es_error=True)
+            return
+        try:
+            valor = self._convertir_a_numero(self.caja_carga.text)
+        except ValueError:
+            self._mostrar_mensaje("El valor de q debe ser un número (ej. 1e-6 o -2e-6).", es_error=True)
+            return
+        if not self.CARGA_MINIMA <= abs(valor) <= self.CARGA_MAXIMA:
+            self._mostrar_mensaje(f"|q| debe estar entre {self.CARGA_MINIMA:g} C y {self.CARGA_MAXIMA:g} C "
+                                  f"(y no ser 0).", es_error=True)
+            return
+        if not self._posicion_valida(x, y):
+            return
+        if self._esta_muy_cerca(x, y, self.puntos):
+            self._mostrar_mensaje("Ahí hay un punto P: el campo no se puede calcular sobre una carga.",
+                                  es_error=True)
+            return
+        if self._esta_muy_cerca(x, y, self.sistema) or not self.sistema.agregar_carga(Carga(valor, x, y)):
+            self._mostrar_mensaje("Ya hay una carga ahí (deben estar separadas al menos 1 µm).", es_error=True)
+            return
+        if self.indice_objetivo is None:
+            self.indice_objetivo = 0
+        self._mostrar_mensaje(f"Carga q{len(self.sistema)} agregada en {self._formatear_posicion(x, y)} m")
+
+    def _agregar_punto(self, x, y):
+        if len(self.puntos) >= self.MAXIMO_PUNTOS:
+            self._mostrar_mensaje(f"Máximo {self.MAXIMO_PUNTOS} puntos P.", es_error=True)
+            return
+        if not self._posicion_valida(x, y):
+            return
+        if self._esta_muy_cerca(x, y, self.sistema):
+            self._mostrar_mensaje("El punto P no puede estar encima de una carga (mínimo 1 µm).", es_error=True)
+            return
+        if self._esta_muy_cerca(x, y, self.puntos):
+            self._mostrar_mensaje("Ya hay un punto P en esas coordenadas.", es_error=True)
+            return
+        self.puntos.append(PuntoCampo(x, y))
+        self._mostrar_mensaje(f"Punto P{len(self.puntos)} en {self._formatear_posicion(x, y)} m")
+
+    def _eliminar_carga(self, indice):
+        self.sistema.eliminar_carga(indice)
+        if len(self.sistema) == 0:
+            self.indice_objetivo = None
+        elif indice == self.indice_objetivo:
+            self.indice_objetivo = 0
+        elif indice < self.indice_objetivo:
+            self.indice_objetivo -= 1
+        self._mostrar_mensaje(f"Carga q{indice + 1} eliminada (las demás se renumeran).")
+
+    def _borrar_cargas_y_puntos(self):
+        self.sistema.borrar_todas()
+        self.puntos.clear()
+        self.indice_objetivo = None
+
+    def _al_pulsar_borrar_todo(self, _evento):
+        self._borrar_cargas_y_puntos()
+        self._mostrar_mensaje("Se borraron todas las cargas y puntos.")
+        self._ajustar_vista()
+        self.redibujar()
+
+    def _al_pulsar_ajustar_vista(self, _evento):
+        self._ajustar_vista()
+        self.redibujar()
+
+    # ---------- Utilidades ----------
+
+    def _posicion_valida(self, x, y):
+        if abs(x) > self.COORDENADA_MAXIMA or abs(y) > self.COORDENADA_MAXIMA:
+            self._mostrar_mensaje(f"Las coordenadas deben estar entre -{self.COORDENADA_MAXIMA:g} y "
+                                  f"{self.COORDENADA_MAXIMA:g} m.", es_error=True)
+            return False
+        return True
+
+    def _esta_muy_cerca(self, x, y, elementos):
+        """True si (x, y) queda a menos de SEPARACION_MINIMA de alguna carga o punto de la lista."""
+        return any(elemento.distancia_a(x, y) < self.SEPARACION_MINIMA for elemento in elementos)
+
+    def _indice_punto_cercano(self, x, y, tolerancia):
+        for indice, punto in enumerate(self.puntos):
+            if punto.distancia_a(x, y) <= tolerancia:
+                return indice
+        return None
+
+    @staticmethod
+    def _formatear_distancia(distancia):
+        """3 decimales; notación científica si es muy grande (para que quepa en la tabla)."""
+        return f"{distancia:.3f}" if distancia < 1e5 else f"{distancia:.3e}"
+
+    def _formatear_posicion(self, x, y):
+        return f"({x:g})" if self.es_una_dimension else f"({x:g}, {y:g})"
+
+    def _esta_en_vista(self, x, y):
+        (x_minimo, x_maximo), (y_minimo, y_maximo) = self.grafica.get_xlim(), self.grafica.get_ylim()
+        return x_minimo <= x <= x_maximo and (self.es_una_dimension or y_minimo <= y <= y_maximo)
+
+    def _ajustar_vista(self):
+        """Encuadra todas las cargas y puntos con un margen."""
+        todas_las_x = [carga.x for carga in self.sistema] + [punto.x for punto in self.puntos]
+        todas_las_y = [carga.y for carga in self.sistema] + [punto.y for punto in self.puntos]
+        if not todas_las_x:
+            todas_las_x, todas_las_y = [-4.0, 4.0], [-4.0, 4.0]
+
+        if self.es_una_dimension:
+            margen = max(1.5, 0.25 * (max(todas_las_x) - min(todas_las_x)))
+            self.grafica.set_xlim(min(todas_las_x) - margen, max(todas_las_x) + margen)
+            self.grafica.set_ylim(-1, 1)
+        else:
+            lado = max(max(todas_las_x) - min(todas_las_x), max(todas_las_y) - min(todas_las_y))
+            margen = max(1.5, 0.25 * lado)
+            centro_x = (max(todas_las_x) + min(todas_las_x)) / 2
+            centro_y = (max(todas_las_y) + min(todas_las_y)) / 2
+            medio_lado = lado / 2 + margen
+            self.grafica.set_xlim(centro_x - medio_lado, centro_x + medio_lado)
+            self.grafica.set_ylim(centro_y - medio_lado, centro_y + medio_lado)
+
+    # ---------- Dibujo ----------
+
+    def redibujar(self):
+        """Vuelve a dibujar la gráfica y el panel de resultados con los datos actuales."""
+        limites_x, limites_y = self.grafica.get_xlim(), self.grafica.get_ylim()
+        self.grafica.clear()
+        self.grafica.set_xlim(limites_x)
+        if self.es_una_dimension:
+            self.grafica.set_ylim(-1, 1)
+            self.grafica.set_aspect("auto")
+            self.grafica.set_yticks([])
+            self.grafica.axhline(0, color="black", linewidth=1.2, zorder=0)
+            self.grafica.set_title("Simulador de cargas eléctricas — 1D (eje x)")
+        else:
+            self.grafica.set_ylim(limites_y)
+            self.grafica.set_aspect("equal", adjustable="box")
+            self.grafica.axhline(0, color="#cccccc", linewidth=0.8, zorder=0)
+            self.grafica.axvline(0, color="#cccccc", linewidth=0.8, zorder=0)
+            self.grafica.set_ylabel("Y (m)")
+            self.grafica.set_title("Simulador de cargas eléctricas — 2D")
+        self.grafica.set_xlabel("X (m)")
+        self.grafica.grid(True, color="#eeeeee")
+
+        if len(self.sistema) > 0:
+            self._dibujar_mapa_campo()
+        self._dibujar_cargas()
+        if self.se_pueden_calcular_fuerzas:
+            self._dibujar_fuerzas()
+        self._dibujar_puntos()
+        self._escribir_resultados()
+        self.figura.canvas.draw_idle()
+
+    def _dibujar_flecha(self, x_inicio, y_inicio, componente_x, componente_y, largo, color, grosor):
+        """Flecha desde (x_inicio, y_inicio) en la dirección del vector, con el largo indicado."""
+        magnitud = math.hypot(componente_x, componente_y)
+        if magnitud == 0:
+            return
+        largo = max(largo, 0.015 * self._ancho_vista())  # que siempre se vea la punta
+        x_final = x_inicio + componente_x / magnitud * largo
+        y_final = y_inicio + componente_y / magnitud * largo
+        self.grafica.annotate("", xy=(x_final, y_final), xytext=(x_inicio, y_inicio),
+                              arrowprops=dict(arrowstyle="-|>", color=color, linewidth=grosor,
+                                              mutation_scale=10 + 4 * grosor),
+                              zorder=6)
+
+    def _dibujar_mapa_campo(self):
+        """Flechas grises de igual tamaño: solo indican la dirección del campo en una malla de puntos."""
+        (x_minimo, x_maximo), (y_minimo, y_maximo) = self.grafica.get_xlim(), self.grafica.get_ylim()
+        ancho = x_maximo - x_minimo
+        tolerancia = max(0.025 * ancho, self.SEPARACION_MINIMA)
+
+        if self.es_una_dimension:
+            malla_x = np.linspace(x_minimo, x_maximo, 30)
+            malla_y = np.zeros_like(malla_x)
+        else:
+            malla_x, malla_y = np.meshgrid(np.linspace(x_minimo, x_maximo, 18),
+                                           np.linspace(y_minimo, y_maximo, 18))
+        direccion_x = np.zeros_like(malla_x)
+        direccion_y = np.zeros_like(malla_y)
+
+        for posicion in np.ndindex(malla_x.shape):
+            x_malla, y_malla = malla_x[posicion], malla_y[posicion]
+            if self.sistema.existe_carga_en(x_malla, y_malla, tolerancia):
+                continue
+            try:
+                campo_x, campo_y = self.sistema.calcular_campo_en(x_malla, y_malla)
+            except (OverflowError, ZeroDivisionError):
+                continue  # vista con zoom extremo: se omite esa flecha del mapa
+            magnitud_campo = math.hypot(campo_x, campo_y)
+            if magnitud_campo > 0:
+                direccion_x[posicion] = campo_x / magnitud_campo
+                direccion_y[posicion] = campo_y / magnitud_campo
+
+        largo = 0.6 * ancho / (malla_x.shape[-1] - 1)
+        self.grafica.quiver(malla_x, malla_y, direccion_x * largo, direccion_y * largo,
+                            color=self.COLOR_MAPA_CAMPO, angles="xy", scale_units="xy", scale=1,
+                            width=0.004, zorder=1)
+
+    def _dibujar_cargas(self):
+        for indice, carga in enumerate(self.sistema):
+            color_carga, signo = carga.color_y_signo()
+            if indice == self.indice_objetivo and self.se_pueden_calcular_fuerzas:
+                self.grafica.plot(carga.x, carga.y, "o", markersize=26, markerfacecolor="none",
+                                  markeredgecolor="gold", markeredgewidth=3, zorder=3)
+            self.grafica.plot(carga.x, carga.y, "o", markersize=18, color=color_carga,
+                              markeredgecolor="black", markeredgewidth=1.5, zorder=4)
+            # annotate (no text) para que no se dibuje si la carga queda fuera de la vista
+            self.grafica.annotate(signo, (carga.x, carga.y), ha="center", va="center", color="white",
+                                  fontsize=11, weight="bold", zorder=5)
+            desplazamiento_etiqueta = -22 if self.es_una_dimension else 14
+            self.grafica.annotate(f"q{indice + 1}", (carga.x, carga.y), xytext=(0, desplazamiento_etiqueta),
+                                  textcoords="offset points", ha="center", va="center", fontsize=9, zorder=5)
+
+    def _dibujar_fuerzas(self):
+        """Fuerzas individuales (naranja) y fuerza neta (verde), con largo proporcional a |F|."""
+        fuerzas, fuerza_neta_x, fuerza_neta_y = self.sistema.calcular_fuerzas_sobre(self.indice_objetivo)
+        objetivo = self.sistema[self.indice_objetivo]
+        magnitud_neta = math.hypot(fuerza_neta_x, fuerza_neta_y)
+        fuerza_mayor = max([fuerza.magnitud for fuerza in fuerzas] + [magnitud_neta])
+        if fuerza_mayor == 0:
+            return
+        largo_maximo = 0.2 * self._ancho_vista()
+
+        for numero, fuerza in enumerate(fuerzas):
+            # En 1D las fuerzas individuales se apilan arriba del eje para que no se encimen
+            y_inicio = 0.3 + 0.15 * numero if self.es_una_dimension else objetivo.y
+            largo = largo_maximo * fuerza.magnitud / fuerza_mayor
+            self._dibujar_flecha(objetivo.x, y_inicio, fuerza.componente_x, fuerza.componente_y, largo,
+                                 self.COLOR_FUERZA_INDIVIDUAL, 2)
+            if fuerza.magnitud > 0:
+                punta = (objetivo.x + fuerza.componente_x / fuerza.magnitud * largo,
+                         y_inicio + fuerza.componente_y / fuerza.magnitud * largo)
+                self.grafica.annotate(f"F{fuerza.numero_otra_carga}", punta, xytext=(4, 4),
+                                      textcoords="offset points", color=self.COLOR_FUERZA_INDIVIDUAL,
+                                      fontsize=8, zorder=7)
+            if self.es_una_dimension:
+                self.grafica.plot([objetivo.x, objetivo.x], [0, y_inicio], ":",
+                                  color=self.COLOR_FUERZA_INDIVIDUAL, linewidth=1)
+
+        self._dibujar_flecha(objetivo.x, objetivo.y, fuerza_neta_x, fuerza_neta_y,
+                             largo_maximo * magnitud_neta / fuerza_mayor, self.COLOR_FUERZA_NETA, 3.5)
+
+    def _dibujar_puntos(self):
+        """Puntos P con el vector de campo total, de largo proporcional a |E|."""
+        if not self.puntos:
+            return
+        campos = [self.sistema.calcular_campo_en(punto.x, punto.y) for punto in self.puntos]
+        campo_mayor = max(math.hypot(campo_x, campo_y) for campo_x, campo_y in campos)
+        largo_maximo = 0.15 * self._ancho_vista()
+
+        for indice, (punto, (campo_x, campo_y)) in enumerate(zip(self.puntos, campos)):
+            self.grafica.plot(punto.x, punto.y, "x", markersize=11, markeredgewidth=3,
+                              color=self.COLOR_CAMPO, zorder=5)
+            self.grafica.annotate(f"P{indice + 1}", (punto.x, punto.y), xytext=(0, -16),
+                                  textcoords="offset points", ha="center", va="center", fontsize=9,
+                                  color=self.COLOR_CAMPO, zorder=5)
+            if campo_mayor > 0:
+                largo = largo_maximo * math.hypot(campo_x, campo_y) / campo_mayor
+                # En 1D el vector de campo se dibuja bajo el eje para que no lo tapen las cargas
+                y_inicio = -0.35 - 0.15 * (indice % 3) if self.es_una_dimension else punto.y
+                if self.es_una_dimension:
+                    self.grafica.plot([punto.x, punto.x], [0, y_inicio], ":", color=self.COLOR_CAMPO, linewidth=1)
+                self._dibujar_flecha(punto.x, y_inicio, campo_x, campo_y, largo, self.COLOR_CAMPO, 2.5)
+
+    def _escribir_resultados(self):
+        self.panel_resultados.clear()
+        self.panel_resultados.axis("off")
+        self.panel_resultados.text(0, 1, self._texto_resultados(), va="top", ha="left", family="monospace",
+                                   fontsize=8.5, transform=self.panel_resultados.transAxes)
+        simbolos_leyenda = [
+            Line2D([], [], marker="o", linestyle="", markerfacecolor="red", markeredgecolor="black",
+                   markersize=9, label="Carga positiva"),
+            Line2D([], [], marker="o", linestyle="", markerfacecolor="blue", markeredgecolor="black",
+                   markersize=9, label="Carga negativa"),
+            Line2D([], [], marker="o", linestyle="", markerfacecolor="none", markeredgecolor="gold",
+                   markeredgewidth=3, markersize=12, label="Carga objetivo"),
+            Line2D([], [], color=self.COLOR_FUERZA_INDIVIDUAL, linewidth=2, label="Fuerzas individuales"),
+            Line2D([], [], color=self.COLOR_FUERZA_NETA, linewidth=3.5, label="Fuerza neta"),
+            Line2D([], [], color=self.COLOR_CAMPO, linewidth=2.5, marker="x", label="Punto P y campo E"),
+            Line2D([], [], color=self.COLOR_MAPA_CAMPO, linewidth=2, label="Dirección del campo E"),
+        ]
+        self.panel_resultados.legend(handles=simbolos_leyenda, loc="lower left", ncol=2, fontsize=8,
+                                     title="Largo de flecha ∝ magnitud (fuerzas y campo en escalas distintas)",
+                                     title_fontsize=7.5, frameon=True)
+
+    def _texto_resultados(self):
+        lineas = []
+        faltan_cargas = self.minimo_cargas - len(self.sistema)
+        faltan_puntos = self.MINIMO_PUNTOS - len(self.puntos)
+
+        if faltan_cargas > 0 or faltan_puntos > 0:
+            lineas += [
+                "CÓMO USAR",
+                " • Escribe q (C) y da clic izquierdo en el plano para",
+                "   agregar una carga (o escribe x, y y pulsa Aplicar).",
+                " • Clic sobre una carga: carga objetivo. Clic derecho: borrar.",
+                " • Elige 'Agregar punto P' para los puntos de campo.",
+            ]
+            if faltan_cargas > 0:
+                lineas.append(f" ► Faltan {faltan_cargas} carga(s) (mínimo {self.minimo_cargas} en {self.dimension}).")
+            if faltan_puntos > 0:
+                lineas.append(f" ► Faltan {faltan_puntos} punto(s) P (mínimo {self.MINIMO_PUNTOS}).")
+            lineas.append("")
+
+        if len(self.sistema) > 0:
+            lineas.append("CARGAS")
+            for indice, carga in enumerate(self.sistema):
+                lineas.append(f" q{indice + 1} = {carga.valor:+.3e} C   en {self._formatear_posicion(carga.x, carga.y)} m")
+            lineas.append("")
+
+        if self.se_pueden_calcular_fuerzas:
+            lineas += self._lineas_fuerzas()
+        if self.puntos and len(self.sistema) > 0:
+            lineas += self._lineas_campo()
+        return "\n".join(lineas)
+
+    def _lineas_fuerzas(self):
+        fuerzas, fuerza_neta_x, fuerza_neta_y = self.sistema.calcular_fuerzas_sobre(self.indice_objetivo)
+        objetivo = self.sistema[self.indice_objetivo]
+        magnitud_neta = math.hypot(fuerza_neta_x, fuerza_neta_y)
+        nombre = f"q{self.indice_objetivo + 1}"
+        # Comprobación F = qE: campo de las demás cargas en la posición de la carga objetivo
+        campo_x, campo_y = self.sistema.calcular_campo_en(objetivo.x, objetivo.y,
+                                                          indice_excluido=self.indice_objetivo)
+        # (el "+ 0.0" de los formatos evita que se imprima "-0.000e+00")
+
+        lineas = [f"FUERZAS SOBRE {nombre} (N)"]
+        if self.es_una_dimension:
+            lineas.append(" De   r (m)     |F|         Sentido  Tipo")
+            for fuerza in fuerzas:
+                lineas.append(f" q{fuerza.numero_otra_carga:<4}{self._formatear_distancia(fuerza.distancia):<10}"
+                              f"{fuerza.magnitud:<12.3e}{sentido_en_eje_x(fuerza.componente_x):<9}{fuerza.interaccion}")
+            lineas.append(f" Neta {'':10}{magnitud_neta:<12.3e}{sentido_en_eje_x(fuerza_neta_x)}")
+            lineas.append(f" Comprobación: {nombre}·E = {objetivo.valor * campo_x + 0.0:+.3e} N  (F = qE)")
+        else:
+            angulo_neta = math.degrees(math.atan2(fuerza_neta_y, fuerza_neta_x))
+            lineas.append(" De   r (m)     Fx          Fy          |F|        Tipo")
+            for fuerza in fuerzas:
+                lineas.append(f" q{fuerza.numero_otra_carga:<4}{self._formatear_distancia(fuerza.distancia):<10}"
+                              f"{fuerza.componente_x + 0.0:<+12.3e}{fuerza.componente_y + 0.0:<+12.3e}"
+                              f"{fuerza.magnitud:<11.3e}{fuerza.interaccion}")
+            lineas.append(f" Neta {'':10}{fuerza_neta_x + 0.0:<+12.3e}{fuerza_neta_y + 0.0:<+12.3e}"
+                          f"{magnitud_neta:<11.3e}θ = {angulo_neta:.2f}°")
+            lineas.append(f" Comprobación: {nombre}·E = ({objetivo.valor * campo_x + 0.0:+.3e}, "
+                          f"{objetivo.valor * campo_y + 0.0:+.3e}) N  (F = qE)")
+        lineas.append("")
+        return lineas
+
+    def _lineas_campo(self):
+        lineas = ["CAMPO ELÉCTRICO TOTAL (N/C)"]
+        if self.es_una_dimension:
+            lineas.append(" Punto        Ex          |E|         Sentido")
+        else:
+            lineas.append(" Punto         Ex          Ey          |E|        θ")
+        for indice, punto in enumerate(self.puntos):
+            campo_x, campo_y = self.sistema.calcular_campo_en(punto.x, punto.y)
+            magnitud_campo = math.hypot(campo_x, campo_y)
+            nombre = f"P{indice + 1}{self._formatear_posicion(punto.x, punto.y)}"
+            if self.es_una_dimension:
+                lineas.append(f" {nombre:<13}{campo_x + 0.0:<+12.3e}{magnitud_campo:<12.3e}"
+                              f"{sentido_en_eje_x(campo_x)}")
+            else:
+                angulo_campo = math.degrees(math.atan2(campo_y, campo_x))
+                lineas.append(f" {nombre:<14}{campo_x + 0.0:<+12.3e}{campo_y + 0.0:<+12.3e}"
+                              f"{magnitud_campo:<11.3e}{angulo_campo:.1f}°")
+        return lineas
+
+    def abrir_ventana(self):
+        plt.show()
+
 
 if __name__ == "__main__":
-    main()
+    SimuladorInteractivo().abrir_ventana()

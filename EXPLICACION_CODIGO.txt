@@ -1,0 +1,443 @@
+===============================================================================
+  EXPLICACIÓN DEL CÓDIGO — simulador.py
+  Simulador de cargas eléctricas · Equipo 2CV2 · Mecánica y Electromagnetismo
+===============================================================================
+
+Este documento explica, parte por parte, qué hace cada bloque de simulador.py y
+por qué está escrito así. Los números entre corchetes [L.xx] indican la línea
+del archivo donde empieza cada parte (pueden moverse un poco si se edita el
+código).
+
+El programa tiene 5 piezas, de la más simple a la más compleja:
+
+   1. Importaciones y constante de Coulomb ........ [L.1]
+   2. Clase Carga y clase PuntoCampo .............. [L.19] y [L.38]
+   3. Clase FuerzaIndividual ...................... [L.49]
+   4. Clase SistemaCargas (TODA LA FÍSICA) ........ [L.61]
+   5. Clase SimuladorInteractivo (ventana) ........ [L.154]
+   6. Punto de arranque ........................... [L.709]
+
+Idea general: las clases 2, 3 y 4 son el "modelo" (datos y física) y no saben
+nada de la ventana. La clase 5 es la "interfaz": recibe los clics, valida los
+datos, le pide los cálculos a SistemaCargas y dibuja los resultados. Así la
+física se puede revisar sin leer nada de gráficas.
+
+
+-------------------------------------------------------------------------------
+1. IMPORTACIONES Y CONSTANTE  [L.1 – L.16]
+-------------------------------------------------------------------------------
+
+  import math                 -> raíz, hypot (distancia), atan2 (ángulos), log10.
+  import numpy as np          -> mallas de puntos para el mapa de campo.
+  import matplotlib.pyplot    -> la ventana y la gráfica.
+  Line2D                      -> símbolos de la leyenda.
+  Button, RadioButtons, TextBox -> los botones, selectores y cuadros de texto.
+
+  CONSTANTE_COULOMB = 8.99e9   Es k en N·m²/C², la constante de la ley de
+                               Coulomb (k = 1 / 4πε0).
+
+  sentido_en_eje_x(componente)
+      Función pequeña para el modo 1D. Recibe una componente x (de una fuerza
+      o de un campo) y devuelve el texto "+x" si es positiva, "-x" si es
+      negativa o "nulo" si vale 0. En 1D no se muestran ángulos, sino el
+      sentido sobre el eje, como pide el enunciado.
+
+
+-------------------------------------------------------------------------------
+2. CLASES Carga Y PuntoCampo  [L.19 – L.46]
+-------------------------------------------------------------------------------
+
+  Carga(valor, x, y)
+      Representa una carga puntual. Guarda:
+        valor -> q en coulombs (con signo: positiva o negativa)
+        x, y  -> posición en metros (en 1D siempre y = 0)
+
+      distancia_a(x, y)
+          Distancia desde la carga hasta el punto (x, y):
+              r = √((x − x_carga)² + (y − y_carga)²)
+          math.hypot hace exactamente ese cálculo.
+
+      color_y_signo()
+          Devuelve el color y el símbolo con que se dibuja la carga:
+          rojo "+" si q > 0, azul "−" si q < 0 (gris "0" solo por seguridad,
+          porque el programa no acepta q = 0).
+
+  PuntoCampo(x, y)
+      Un punto P del plano donde se va a calcular el campo eléctrico total.
+      No tiene carga; solo posición. También tiene distancia_a(x, y), que se
+      usa para validar que no se encime con una carga o con otro punto.
+
+
+-------------------------------------------------------------------------------
+3. CLASE FuerzaIndividual  [L.49 – L.58]
+-------------------------------------------------------------------------------
+
+  Es solo un "contenedor" de datos: guarda el resultado de la fuerza que UNA
+  carga ejerce sobre la carga objetivo, para poder mostrarlo en la tabla y
+  dibujarlo después.
+
+    numero_otra_carga -> qué carga ejerce la fuerza (1 = q1, 2 = q2, ...)
+    distancia         -> r entre las dos cargas (m)
+    magnitud          -> |F| (N)
+    interaccion       -> "Atracción", "Repulsión" o "Nula"
+    componente_x      -> Fx (N)
+    componente_y      -> Fy (N)
+
+
+-------------------------------------------------------------------------------
+4. CLASE SistemaCargas — LA FÍSICA  [L.61 – L.151]
+-------------------------------------------------------------------------------
+
+  Guarda la lista de cargas (self.cargas) y hace todos los cálculos físicos.
+  Esta es la parte más importante para el reporte.
+
+  4.1 Métodos de manejo de la lista  [L.64 – L.98]
+  ------------------------------------------------
+    __len__ y __getitem__
+        Permiten escribir len(sistema) y sistema[0] como si fuera una lista.
+
+    existe_carga_en(x, y, tolerancia=0.0)
+        True si ya hay una carga a una distancia ≤ tolerancia de (x, y).
+        Con tolerancia 0 revisa la posición exacta.
+
+    agregar_carga(carga)
+        Agrega la carga solo si NO hay otra en la misma posición. Devuelve
+        True o False. (Validación del enunciado: dos cargas no pueden ocupar
+        el mismo lugar, porque r = 0 haría la fuerza infinita.)
+
+    eliminar_carga(indice) / borrar_todas()
+        Quitan una carga o todas.
+
+    indice_carga_cercana(x, y, tolerancia)
+        Busca la carga más cercana al lugar donde se dio clic. Sirve para
+        saber si el usuario hizo clic "sobre" una carga (para elegirla como
+        objetivo o borrarla). Devuelve su índice o None.
+
+  4.2 calcular_fuerzas_sobre(indice_objetivo)  [L.100]
+  ----------------------------------------------------
+    LEY DE COULOMB + PRINCIPIO DE SUPERPOSICIÓN.
+
+    Calcula la fuerza que cada una de las demás cargas ejerce sobre la carga
+    objetivo, y la suma de todas (fuerza neta).
+
+    Paso a paso, para cada otra carga:
+
+      a) Si es la misma carga objetivo, se salta con "continue".
+         -> Validación: una carga no ejerce fuerza sobre sí misma.
+
+      b) Vector que va DE la otra carga HACIA la objetivo:
+             diferencia_x = x_objetivo − x_otra
+             diferencia_y = y_objetivo − y_otra
+             distancia    = √(diferencia_x² + diferencia_y²)
+
+      c) Magnitud (siempre positiva):
+             |F| = k · |q_objetivo · q_otra| / r²
+
+      d) Fuerza "con signo":
+             F = k · q_objetivo · q_otra / r²
+         - Si las cargas tienen el mismo signo, el producto es positivo.
+         - Si tienen signos opuestos, el producto es negativo.
+
+      e) Componentes: se multiplica F por el vector unitario (diferencia / r):
+             Fx = F · (diferencia_x / r)
+             Fy = F · (diferencia_y / r)
+         Como el vector unitario apunta de la otra carga HACIA la objetivo:
+         - F positiva (mismo signo)  -> la fuerza empuja a la objetivo lejos
+                                        de la otra carga = REPULSIÓN.
+         - F negativa (signo opuesto) -> la fuerza apunta hacia la otra
+                                        carga = ATRACCIÓN.
+
+      f) Superposición: se van sumando
+             Fneta_x += Fx      Fneta_y += Fy
+
+      g) Se decide el tipo de interacción con el signo de q_objetivo · q_otra
+         y se guarda todo en un objeto FuerzaIndividual.
+
+    Devuelve: (lista de FuerzaIndividual, Fneta_x, Fneta_y).
+    La magnitud de la neta (√(Fx² + Fy²)) y su ángulo (atan2(Fy, Fx)) se
+    calculan después, al escribir los resultados.
+
+  4.3 calcular_campo_en(x, y, indice_excluido=None)  [L.135]
+  ----------------------------------------------------------
+    CAMPO ELÉCTRICO TOTAL EN UN PUNTO.
+
+    Para cada carga:
+        vector de la carga HACIA el punto: diferencia = (x − x_carga, y − y_carga)
+        E = k · q / r²                (con signo)
+        Ex += E · (diferencia_x / r)
+        Ey += E · (diferencia_y / r)
+
+    - Si q > 0, E apunta alejándose de la carga (sale de ella).
+    - Si q < 0, E es negativo y el vector apunta hacia la carga (entra).
+    El campo total es la suma vectorial de todos (superposición).
+
+    El parámetro indice_excluido permite omitir una carga. Se usa para la
+    comprobación F = qE: el campo que actúa sobre la carga objetivo es el de
+    las DEMÁS cargas, así que la objetivo se excluye (si no, r = 0).
+
+    Nota: este método no revisa r = 0. Eso se impide antes, en la interfaz,
+    al no permitir puntos P encima de una carga.
+
+
+-------------------------------------------------------------------------------
+5. CLASE SimuladorInteractivo — LA VENTANA  [L.154 – L.707]
+-------------------------------------------------------------------------------
+
+  5.1 Constantes de la clase  [L.157 – L.171]
+  -------------------------------------------
+    MINIMO_CARGAS = {"1D": 2, "2D": 3}  -> mínimos que pide el enunciado.
+    MINIMO_PUNTOS = 3                    -> mínimo de puntos de campo.
+    MAXIMO_CARGAS = 6, MAXIMO_PUNTOS = 5 -> para que la gráfica y la tabla
+                                            sigan siendo legibles.
+    MODO_AGREGAR_CARGA / MODO_AGREGAR_PUNTO -> textos del selector de modo.
+    COLOR_...                            -> colores de flechas: naranja
+                                            (fuerzas individuales), verde
+                                            (neta), morado (campo en P), gris
+                                            (mapa de dirección del campo).
+
+    Límites de entrada (evitan resultados "inf" o "nan" y divisiones entre
+    casi cero; se encontraron con las pruebas de estrés):
+      CARGA_MINIMA = 1e-18 C     |q| mínimo (q = 0 se rechaza)
+      CARGA_MAXIMA = 1e3 C       |q| máximo
+      COORDENADA_MAXIMA = 1e6 m  |x| e |y| máximos
+      SEPARACION_MINIMA = 1e-6 m distancia mínima entre cargas y puntos
+
+  5.2 __init__ — se arma la ventana  [L.173]
+  ------------------------------------------
+    - Crea un SistemaCargas vacío, la lista de puntos vacía y sin carga
+      objetivo. Empieza en 2D y en modo "Agregar carga".
+    - Crea la figura de 14 × 8.2 pulgadas con dos zonas:
+        self.grafica           -> plano de la izquierda
+        self.panel_resultados  -> texto de la derecha
+    - Llama a _crear_controles() (botones), _ajustar_vista() (encuadre
+      inicial de −4 a 4 m) y conecta el clic del mouse con _al_hacer_clic.
+    - Dibuja todo por primera vez con redibujar().
+
+  5.3 Propiedades de apoyo  [L.195 – L.209]
+  -----------------------------------------
+    es_una_dimension          -> True si está en modo 1D.
+    minimo_cargas             -> 2 o 3 según la dimensión.
+    se_pueden_calcular_fuerzas-> True si ya hay suficientes cargas y hay una
+                                 carga objetivo elegida.
+    _ancho_vista()            -> ancho en metros de lo que se ve en la
+                                 gráfica (cambia con el zoom). Se usa para
+                                 escalar flechas, tolerancias de clic y
+                                 redondeo.
+
+  5.4 _crear_controles — barra inferior  [L.213]
+  ----------------------------------------------
+    Coloca los widgets con coordenadas relativas a la figura (0 a 1):
+      - Selector "Dimensión": 1D / 2D.
+      - Selector "El clic en el plano...": Agregar carga / Agregar punto P.
+      - Columna "Datos": cuadros Carga q (C), x (m), y (m).
+      - Columna "Acciones": Aplicar en (x, y), Ajustar vista, Borrar todo.
+      - texto_mensaje: línea donde aparecen confirmaciones (verde) y errores
+        (rojo).
+    Cada botón se conecta con on_clicked(...) a la función que lo atiende.
+
+    _convertir_a_numero(texto)  [L.248]
+        Convierte el texto a número con float(). Si el texto no es numérico,
+        float lanza ValueError. Además rechaza "nan" e "inf", que float sí
+        acepta. -> Validación: solo datos numéricos.
+
+    _mostrar_mensaje(texto, es_error)
+        Escribe el mensaje; rojo si es error, verde si no.
+
+  5.5 Acciones del usuario  [L.261 – L.405]
+  -----------------------------------------
+    _cambiar_dimension(dimension_elegida)
+        Al pasar a 1D, si hay cargas o puntos con y ≠ 0, se borran (no
+        pueden estar en el eje x). Oculta el cuadro y en 1D y reencuadra.
+
+    _cambiar_modo(modo_elegido)
+        Cambia lo que hace el clic izquierdo: agregar carga o punto P.
+
+    _al_hacer_clic(evento)
+        Se ejecuta con cada clic en la ventana.
+        1) Ignora clics fuera de la gráfica o cuando está activo el zoom o el
+           desplazamiento de la barra de herramientas.
+        2) Toma (x, y) del clic (en 1D, y = 0).
+        3) Busca si hay una carga o punto cerca (tolerancia = 3 % del ancho).
+        4) Clic derecho: borra la carga o el punto que esté cerca.
+           Clic izquierdo:
+             - sobre una carga  -> la elige como carga objetivo;
+             - sobre un punto   -> avisa que ya hay un punto ahí;
+             - en lugar vacío   -> agrega carga o punto en ese lugar.
+        5) El redondeo de la posición depende del zoom:
+               decimales = −floor(log10(ancho_vista / 100))
+           Con una vista de 10 m se redondea a 0.1 m; con más zoom, a más
+           decimales. El "+ 0.0" evita que aparezca "−0".
+
+    _al_pulsar_aplicar
+        Lee x (e y en 2D) de los cuadros, valida que sean números y agrega la
+        carga o el punto en esa posición exacta. Si queda fuera de la vista,
+        reencuadra.
+
+    _agregar_en_posicion(x, y)
+        Según el modo, llama a _agregar_carga o a _agregar_punto.
+
+    _agregar_carga(x, y)   — VALIDACIONES, en este orden:
+        1) No más de 6 cargas.
+        2) El valor q debe ser un número.
+        3) 1e-18 ≤ |q| ≤ 1e3 (y por lo tanto q ≠ 0).
+        4) Coordenadas dentro de ±1e6 m.
+        5) No puede quedar sobre un punto P (el campo en ese punto quedaría
+           sobre una carga, r = 0).
+        6) No puede quedar a menos de 1 µm de otra carga.
+        Si todo pasa, la agrega. Si es la primera, queda como objetivo.
+
+    _agregar_punto(x, y)   — VALIDACIONES:
+        1) No más de 5 puntos.
+        2) Coordenadas dentro de ±1e6 m.
+        3) No puede quedar a menos de 1 µm de una carga
+           -> Validación: no calcular el campo en la posición de una carga.
+        4) No puede repetirse otro punto P.
+
+    _eliminar_carga(indice)
+        Quita la carga y corrige el índice de la carga objetivo: si se borró
+        la objetivo, pasa a q1; si se borró una anterior, el índice baja en 1
+        (porque las cargas se renumeran).
+
+    _borrar_cargas_y_puntos / _al_pulsar_borrar_todo
+        Vacían todo y regresan la vista inicial.
+
+    _al_pulsar_ajustar_vista
+        Reencuadra para que se vean todas las cargas y puntos.
+
+  5.6 Utilidades  [L.409 – L.456]
+  -------------------------------
+    _posicion_valida(x, y)     -> revisa |x|, |y| ≤ 1e6 m.
+    _esta_muy_cerca(x, y, lista) -> True si algún elemento de la lista queda
+                                  a menos de 1 µm (comparación estricta "<":
+                                  justo a 1 µm sí se permite).
+    _indice_punto_cercano      -> como indice_carga_cercana, pero con puntos P.
+    _formatear_distancia       -> 3 decimales, o notación científica si la
+                                  distancia es ≥ 100 000 m (para que la tabla
+                                  no se desacomode).
+    _formatear_posicion        -> "(x)" en 1D, "(x, y)" en 2D.
+    _esta_en_vista             -> si un punto cae dentro de lo que se ve.
+    _ajustar_vista             -> calcula los límites de los ejes: toma el
+                                  rango de todas las x e y, agrega un margen
+                                  (mínimo 1.5 m o 25 % del tamaño) y en 2D
+                                  usa un cuadro con el mismo lado en x e y,
+                                  para no deformar los ángulos.
+
+  5.7 Dibujo  [L.460 – L.600]
+  ---------------------------
+    redibujar()
+        Se llama después de cada cambio. Limpia la gráfica conservando el
+        zoom, pone título, etiquetas de ejes con unidades (m), cuadrícula, y
+        dibuja en este orden (de atrás hacia adelante):
+            mapa de campo -> cargas -> fuerzas -> puntos P -> panel de texto.
+        En 1D oculta el eje y y dibuja solo el eje x. En 2D usa
+        aspect "equal" para que 1 m mida lo mismo en x y en y.
+
+    _dibujar_flecha(...)
+        Dibuja una flecha desde un punto, en la dirección del vector y con el
+        largo indicado. Pone un largo mínimo para que siempre se vea la punta.
+
+    _dibujar_mapa_campo()
+        Malla de 18 × 18 puntos en 2D (30 en 1D). En cada uno calcula el
+        campo total y dibuja una flecha gris de largo FIJO: solo indica la
+        DIRECCIÓN del campo, no su magnitud (cerca de las cargas el campo es
+        enorme y las flechas taparían todo). Se omiten los puntos de la malla
+        muy cercanos a una carga. El try/except evita fallas con zoom
+        extremo.
+
+    _dibujar_cargas()
+        Círculo rojo/azul con el signo + o −, la etiqueta q1, q2... y un aro
+        dorado alrededor de la carga objetivo.
+
+    _dibujar_fuerzas()
+        Calcula las fuerzas sobre la objetivo y dibuja:
+          - flechas naranjas: fuerzas individuales F1, F2, ...
+          - flecha verde gruesa: fuerza neta.
+        El largo de cada flecha es proporcional a |F| (la mayor mide 20 % del
+        ancho de la vista). En 1D las individuales se apilan arriba del eje
+        para que no se encimen, unidas con línea punteada a la carga.
+
+    _dibujar_puntos()
+        Dibuja cada punto P como una "x" morada y su vector de campo E con
+        largo proporcional a |E|. En 1D el vector se dibuja debajo del eje
+        para que no lo tapen las cargas.
+
+  5.8 Panel de resultados  [L.602 – L.703]
+  ----------------------------------------
+    _escribir_resultados()
+        Escribe el texto en letra monoespaciada (para que las columnas se
+        alineen) y agrega la leyenda de colores.
+
+    _texto_resultados()
+        Arma el texto completo:
+          - Si faltan cargas o puntos: instrucciones de uso y cuántos faltan.
+          - Lista de CARGAS con valor y posición.
+          - Tabla de FUERZAS (si ya se pueden calcular).
+          - Tabla de CAMPO (si hay puntos y cargas).
+
+    _lineas_fuerzas()
+        Tabla de fuerzas sobre la carga objetivo:
+          1D: De | r (m) | |F| | Sentido (+x/−x) | Tipo
+          2D: De | r (m) | Fx | Fy | |F| | Tipo
+        Luego la fila "Neta" (en 2D con su ángulo θ = atan2(Fy, Fx)).
+        Al final, la COMPROBACIÓN F = qE: calcula el campo de las demás
+        cargas en la posición de la objetivo y lo multiplica por q. Debe dar
+        lo mismo que la fuerza neta: así se demuestra que F = qE.
+
+    _lineas_campo()
+        Tabla del campo total en cada punto P:
+          1D: Punto | Ex | |E| | Sentido
+          2D: Punto | Ex | Ey | |E| | θ
+
+    abrir_ventana()
+        Llama a plt.show(), que abre la ventana y la mantiene abierta hasta
+        que el usuario la cierre.
+
+
+-------------------------------------------------------------------------------
+6. PUNTO DE ARRANQUE  [L.709]
+-------------------------------------------------------------------------------
+
+  if __name__ == "__main__":
+      SimuladorInteractivo().abrir_ventana()
+
+  Solo se ejecuta cuando se corre "python simulador.py" directamente (no si
+  otro archivo lo importa). Crea el simulador y abre la ventana.
+
+
+-------------------------------------------------------------------------------
+7. FLUJO COMPLETO DE UN CLIC (resumen)
+-------------------------------------------------------------------------------
+
+  El usuario da clic izquierdo en un lugar vacío del plano
+     -> _al_hacer_clic redondea la posición
+     -> _agregar_en_posicion -> _agregar_carga
+     -> validaciones (número, límites, no encimada)
+     -> SistemaCargas.agregar_carga guarda la Carga
+     -> redibujar()
+          -> calcular_fuerzas_sobre(objetivo)  (Coulomb + superposición)
+          -> calcular_campo_en(cada punto P)   (campo total)
+          -> dibuja flechas y escribe las tablas.
+
+
+-------------------------------------------------------------------------------
+8. DÓNDE ESTÁ CADA REQUISITO DEL ENUNCIADO
+-------------------------------------------------------------------------------
+
+  Elegir 1D o 2D ..................... selector_dimension, _cambiar_dimension
+  Mínimo 2 cargas (1D) / 3 (2D) ...... MINIMO_CARGAS, _texto_resultados
+  Elegir la carga objetivo ........... _al_hacer_clic (clic sobre una carga)
+  Distancias ......................... calcular_fuerzas_sobre -> columna r
+  Fuerzas individuales ............... calcular_fuerzas_sobre, _lineas_fuerzas
+  Componentes (2D) / sentido (1D) .... _lineas_fuerzas, sentido_en_eje_x
+  Atracción / repulsión .............. calcular_fuerzas_sobre (paso g)
+  Fuerza neta (superposición) ........ calcular_fuerzas_sobre (paso f)
+  Campo en ≥ 3 puntos ................ MINIMO_PUNTOS, calcular_campo_en,
+                                       _lineas_campo
+  F = qE ............................. _lineas_fuerzas (comprobación)
+  Gráfica con ejes, unidades, título,
+  signos y leyenda ................... redibujar, _dibujar_cargas,
+                                       _escribir_resultados
+  Solo datos numéricos ............... _convertir_a_numero
+  No dos cargas en la misma posición . agregar_carga, _agregar_carga
+  No campo en la posición de una carga _agregar_punto, _agregar_carga
+  No fuerza de una carga sobre sí .... calcular_fuerzas_sobre (paso a)

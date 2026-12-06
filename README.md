@@ -1,2 +1,212 @@
-# Simulador_cargas_electricas
-Simulador de cargas eléctricas puntuales: Ley de Coulomb, fuerza neta y campo eléctrico (en 1D y 2D).
+# Simulador de cargas eléctricas puntuales
+
+Proyecto final de **Mecánica y Electromagnetismo** — ESCOM-IPN, grupo **2CV2**
+Profesor: Dr. David Correa Coyac
+
+## Integrantes
+
+- Vanya Castillo Castillo
+- Ángel Adrián Hernández Luna
+- Abel Pineda Godinez
+- Sara Mariana Ugalde Puebla
+
+## Descripción
+
+Programa en Python que simula un sistema de cargas eléctricas puntuales usando la
+**ley de Coulomb** y el **principio de superposición**. Se abre una ventana interactiva
+donde el usuario elige **1D o 2D**, coloca las cargas con el mouse (o escribiendo sus
+coordenadas) y el programa recalcula todo al instante:
+
+- La **distancia** y la **fuerza** que cada carga ejerce sobre una carga elegida, indicando
+  si la interacción es de **atracción** o **repulsión**.
+- Las **componentes Fx y Fy** de cada fuerza (en 2D) o su **sentido +x / −x** (en 1D).
+- La **fuerza neta** por suma vectorial: componentes, magnitud y dirección (ángulo en 2D,
+  sentido en 1D), con una comprobación mediante F = qE.
+- El **campo eléctrico total** en varios puntos P definidos por el usuario (al menos 3):
+  componentes, magnitud y dirección.
+- Una gráfica con las cargas (rojo = positiva, azul = negativa), las fuerzas individuales,
+  la fuerza neta, el vector de campo en cada punto P y el mapa de dirección del campo.
+
+Modelo físico (unidades SI):
+
+$$F = k\frac{|q_1 q_2|}{r^2} \qquad E = k\frac{|q|}{r^2} \qquad \vec F = q\vec E \qquad k = 8.99\times10^{9}\ \mathrm{N\,m^2/C^2}$$
+
+## Lenguaje y librerías
+
+| Herramienta           | Uso                                                               |
+| --------------------- | ----------------------------------------------------------------- |
+| Python 3.9 o superior | Lenguaje del programa                                             |
+| NumPy                 | Malla de puntos para el mapa de dirección del campo               |
+| Matplotlib            | Ventana interactiva: gráfica, botones, cuadros de texto y clics   |
+
+## Instalación
+
+1. Instala Python 3 desde <https://www.python.org/downloads/> (en Windows marca _Add Python to PATH_).
+2. Clona el repositorio y entra a la carpeta:
+
+   ```bash
+   git clone https://github.com/VanyaCCst/Simulador_cargas_electricas.git
+   cd Simulador_cargas_electricas
+   ```
+
+3. Instala las dependencias:
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+   (si `pip` no se reconoce, usa `python -m pip install -r requirements.txt`)
+
+   En Linux, si aparece un error de `tkinter`, instálalo con `sudo apt install python3-tk`
+   (Ubuntu/Debian). En Windows y macOS ya viene incluido con Python.
+
+## Ejecución
+
+```bash
+python simulador.py
+```
+
+En macOS/Linux puede ser `python3 simulador.py`. Se abre la ventana
+**"Simulador de cargas eléctricas"**: a la izquierda el plano, a la derecha los resultados
+y abajo los controles.
+
+## Cómo se usa
+
+| Acción                                                            | Resultado                                                        |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Elegir **1D** o **2D** en _Dimensión_                             | En 1D todo queda sobre el eje x (y = 0)                          |
+| Escribir el valor en **Carga q (C)** y dar **clic izquierdo** en el plano | Agrega una carga ahí (la posición se redondea según el zoom: a 0.1 m con la vista inicial) |
+| Escribir las coordenadas en los cuadros **x (m)** y **y (m)** y pulsar **Aplicar en (x, y)** | Agrega la carga en coordenadas exactas (en 1D solo aparece el cuadro x) |
+| **Clic izquierdo sobre una carga**                                | La elige como carga objetivo (aro dorado)                        |
+| Elegir **Agregar punto P** y dar clic (o usar _Aplicar_)          | Agrega un punto donde se calcula el campo                        |
+| **Clic derecho** sobre una carga o un punto                       | Lo borra                                                         |
+| **Ajustar vista**                                                 | Encuadra todas las cargas y puntos                               |
+| **Borrar todo**                                                   | Empieza de nuevo                                                 |
+
+Se necesitan al menos **2 cargas en 1D**, **3 cargas en 2D** y **3 puntos P**; el panel
+de resultados indica lo que falta. Máximo: 6 cargas y 5 puntos.
+
+En la gráfica el **largo de cada flecha es proporcional a su magnitud** (las fuerzas y el
+campo usan escalas distintas). Las flechas grises solo indican la dirección del campo.
+En 1D las fuerzas individuales se dibujan arriba del eje y los vectores de campo abajo,
+para que no se encimen. Con el ícono 💾 de la barra de la ventana se guarda la imagen.
+
+### Unidades
+
+- Cargas en **coulombs (C)**. Notación científica permitida: `1e-6` = 1 µC, `-2e-6` = −2 µC.
+- Posiciones y distancias en **metros (m)**.
+- Fuerzas en **newtons (N)** y campo en **N/C**. Los ángulos se miden en grados desde el eje +x.
+
+### Validaciones
+
+- Solo se aceptan valores numéricos en la carga y en las coordenadas x, y; si no, aparece un mensaje de error.
+- No se permiten dos cargas en la misma posición: deben estar separadas al menos **1 µm** (10⁻⁶ m).
+- No se permite un punto P sobre una carga ni a menos de 1 µm de ella (tampoco una carga sobre un punto P), así que el
+  campo nunca se calcula en la posición de una carga.
+- No se calcula la fuerza de una carga sobre sí misma.
+- En 1D no se pide y: todas las cargas y puntos quedan sobre el eje x.
+
+Límites de entrada (evitan que los cálculos se desborden a `inf`/`nan` o dividan entre casi 0):
+
+| Dato                         | Rango aceptado                                      |
+| ---------------------------- | --------------------------------------------------- |
+| Valor de la carga \|q\|       | De 10⁻¹⁸ C a 1000 C, con signo; **q = 0 no se acepta** |
+| Coordenadas x, y             | De −1 000 000 m a 1 000 000 m                       |
+| Separación entre cargas y puntos | Al menos 1 µm (10⁻⁶ m)                          |
+| Cantidad                     | Máximo 6 cargas y 5 puntos P                        |
+
+No se aceptan `nan`, `inf` ni números que se desborden (por ejemplo `1e400`). Si un dato
+está fuera de rango, el programa lo rechaza y muestra el motivo abajo a la derecha.
+
+## Ejemplo de uso (2D)
+
+Entrada: modo 2D; q1 = 1 µC en (0, 0) m, q2 = −2 µC en (3, 0) m, q3 = 3 µC en (0, 4) m;
+fuerza sobre q1; campo en P1(1, 1), P2(2, 3) y P3(−1, 2) m.
+
+1. Escribir `1e-6` en _Carga q_, `0` en _x_, `0` en _y_ y pulsar _Aplicar en (x, y)_.
+2. Repetir con q = `-2e-6` en x = `3`, y = `0` y con q = `3e-6` en x = `0`, y = `4`.
+3. Elegir _Agregar punto P_ y aplicar (x, y) = (`1`, `1`), (`2`, `3`) y (`-1`, `2`).
+
+Panel de resultados:
+
+```text
+FUERZAS SOBRE q1 (N)
+ De   r (m)   Fx          Fy          |F|        Tipo
+ q2   3.000   +1.998e-03  +0.000e+00  1.998e-03  Atracción
+ q3   4.000   +0.000e+00  -1.686e-03  1.686e-03  Repulsión
+ Neta         +1.998e-03  -1.686e-03  2.614e-03  θ = -40.16°
+ Comprobación: q1·E = (+1.998e-03, -1.686e-03) N  (F = qE)
+
+CAMPO ELÉCTRICO TOTAL (N/C)
+ Punto         Ex          Ey          |E|        θ
+ P1(1, 1)      +7.248e+03  -9.883e+02  7.315e+03  -7.8°
+ P2(2, 3)      +5.777e+03  -3.543e+03  6.776e+03  -31.5°
+ P3(-1, 2)     -2.412e+03  -3.618e+03  4.349e+03  -123.7°
+```
+
+Interpretación: q2 es negativa, así que **atrae** a q1 hacia +x; q3 es positiva, así
+que la **repele** hacia −y. La fuerza neta apunta hacia abajo a la derecha (−40.16°).
+
+Comprobación manual de la fuerza de q2 sobre q1:
+F = (8.99×10⁹)(1×10⁻⁶)(2×10⁻⁶) / 3² = 1.998×10⁻³ N ✔
+
+## Ejemplo de uso (1D)
+
+Entrada: modo 1D; q1 = 2 µC en x = 0, q2 = −3 µC en x = 2, q3 = 1 µC en x = 5 (m);
+fuerza sobre q3 (clic sobre ella); campo en x = 1, −2 y 7 m.
+
+```text
+FUERZAS SOBRE q3 (N)
+ De   r (m)     |F|         Sentido  Tipo
+ q1   5.000     7.192e-04   +x       Repulsión
+ q2   3.000     2.997e-03   -x       Atracción
+ Neta           2.277e-03   -x
+ Comprobación: q3·E = -2.277e-03 N  (F = qE)
+
+CAMPO ELÉCTRICO TOTAL (N/C)
+ Punto        Ex          |E|         Sentido
+ P1(1)        +4.439e+04  4.439e+04   +x
+ P2(-2)       -2.993e+03  2.993e+03   -x
+ P3(7)        +1.536e+03  1.536e+03   +x
+```
+
+Interpretación: q1 (positiva) repele a q3 hacia +x, pero q2 (negativa) está más cerca y
+la atrae hacia −x con más fuerza, así que la fuerza neta va hacia −x.
+
+## Estructura del repositorio
+
+```text
+Simulador_cargas_electricas/
+├── simulador.py         # Programa principal (cálculos y ventana interactiva)
+├── requirements.txt     # Dependencias: numpy, matplotlib
+├── PRUEBAS.txt          # Plan de pruebas paso a paso (casos 1-3, validaciones, análisis)
+├── EXPLICACION_CODIGO.txt  # Explicación de cada parte de simulador.py
+├── README.md            # Este archivo
+├── LICENSE
+└── evidencia/           # Capturas de los 3 casos de prueba
+```
+
+Clases de `simulador.py` (todos los nombres están en español):
+
+| Clase                  | Qué hace                                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| `Carga`                | Carga puntual: `valor` (q, en C) y posición `x`, `y` (m)                                     |
+| `PuntoCampo`           | Punto donde se calcula el campo eléctrico                                                    |
+| `FuerzaIndividual`     | Fuerza de otra carga sobre la elegida: `distancia`, `magnitud`, `componente_x`, `componente_y` e `interaccion` |
+| `SistemaCargas`        | Lista de cargas; `calcular_fuerzas_sobre` (Coulomb + superposición) y `calcular_campo_en`    |
+| `SimuladorInteractivo` | Ventana: controles, clics, validaciones, gráfica y panel de resultados                       |
+
+## Limitaciones
+
+- Modelo de **cargas puntuales** en el vacío: no considera el tamaño de las cargas ni medios materiales.
+- El cálculo es **electrostático**: las cargas están fijas y no se simula su movimiento.
+- Cerca de una carga el campo crece sin límite (r → 0); por eso no se calcula sobre ella.
+
+## Uso de inteligencia artificial
+
+Indicar aquí qué herramientas de IA se usaron y para qué (por ejemplo, revisión del
+código y redacción de este README).
+
+## Licencia
+
+Ver [LICENSE](LICENSE).
