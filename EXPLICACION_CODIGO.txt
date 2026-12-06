@@ -247,10 +247,31 @@ física se puede revisar sin leer nada de gráficas.
         (rojo).
     Cada botón se conecta con on_clicked(...) a la función que lo atiende.
 
-    _convertir_a_numero(texto)  [L.248]
-        Convierte el texto a número con float(). Si el texto no es numérico,
-        float lanza ValueError. Además rechaza "nan" e "inf", que float sí
-        acepta. -> Validación: solo datos numéricos.
+    _convertir_a_numero(texto)
+        Usa la función texto_a_numero (al inicio del archivo):
+          1) Quita espacios. Si el texto tiene la forma "1x10^-6",
+             "-2×10^-6", "3*10**-6", "10^-6" o "1·10⁻⁶", una expresión regular
+             (PATRON_POR_DIEZ) lo reescribe como "1e-6".
+          2) Lo convierte con float(). Si no es numérico, float lanza
+             ValueError. Además rechaza "nan" e "inf", que float sí acepta.
+        -> Validación: solo datos numéricos.
+
+    _actualizar_vista_previa(texto)
+        Cada vez que se escribe en el cuadro de q, muestra arriba de él cómo
+        se leyó el valor ("q = +1.000×10⁻⁶ C") o, en rojo, que no es válido.
+
+    _al_presionar_tecla(evento), _cajas_en_orden(), _escribir_en(caja)
+        Manejo del teclado en los cuadros de texto. El orden es q → x → y
+        (en 1D: q → x).
+          - Enter en un cuadro que no es el último: pasa al siguiente.
+          - Enter en el último: hace lo mismo que el botón Aplicar. Si se
+            agregó, borra x e y y regresa al primer cuadro (q si se agregan
+            cargas, x si se agregan puntos). Si hubo error, se queda en el
+            cuadro para corregir.
+          - Tab: solo pasa al siguiente cuadro (del último regresa al primero).
+        No se usa el evento "submit" del TextBox porque matplotlib también lo
+        manda al hacer clic fuera del cuadro, y se agregarían cargas sin
+        querer.
 
     _mostrar_mensaje(texto, es_error)
         Escribe el mensaje; rojo si es error, verde si no.

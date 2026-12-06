@@ -77,6 +77,7 @@ y abajo los controles.
 | Elegir **1D** o **2D** en _Dimensión_                             | En 1D todo queda sobre el eje x (y = 0)                          |
 | Escribir el valor en **Carga q (C)** y dar **clic izquierdo** en el plano | Agrega una carga ahí (la posición se redondea según el zoom: a 0.1 m con la vista inicial) |
 | Escribir las coordenadas en los cuadros **x (m)** y **y (m)** y pulsar **Aplicar en (x, y)** | Agrega la carga en coordenadas exactas (en 1D solo aparece el cuadro x) |
+| Pulsar **Enter** en un cuadro                                     | Pasa al siguiente cuadro (q → x → y); en el último agrega la carga o el punto y regresa al primero. **Tab** solo cambia de cuadro |
 | **Clic izquierdo sobre una carga**                                | La elige como carga objetivo (aro dorado)                        |
 | Elegir **Agregar punto P** y dar clic (o usar _Aplicar_)          | Agrega un punto donde se calcula el campo                        |
 | **Clic derecho** sobre una carga o un punto                       | Lo borra                                                         |
@@ -111,6 +112,7 @@ Límites de entrada (evitan que los cálculos se desborden a `inf`/`nan` o divid
 | Dato                         | Rango aceptado                                      |
 | ---------------------------- | --------------------------------------------------- |
 | Valor de la carga \|q\|       | De 10⁻¹⁸ C a 1000 C, con signo; **q = 0 no se acepta** |
+| Formato de q                 | `1e-6`, `-2e-6`, `1x10^-6`, `2*10**-6` o `10^-6`; arriba del cuadro se muestra cómo se leyó (q = +1.000×10⁻⁶ C) |
 | Coordenadas x, y             | De −1 000 000 m a 1 000 000 m                       |
 | Separación entre cargas y puntos | Al menos 1 µm (10⁻⁶ m)                          |
 | Cantidad                     | Máximo 6 cargas y 5 puntos P                        |

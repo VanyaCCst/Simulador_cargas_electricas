@@ -1,4 +1,5 @@
 import math
+import re
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
@@ -25,6 +26,26 @@ def notacion_cientifica(valor, con_signo=False):
         return "0"
     mantisa, exponente = f"{valor:{'+' if con_signo else ''}.3e}".split("e")
     return f"{mantisa}×10{str(int(exponente)).translate(SUPERINDICES)}"
+
+
+SUPERINDICES_A_NORMALES = str.maketrans("⁻⁰¹²³⁴⁵⁶⁷⁸⁹", "-0123456789")
+# Acepta "1x10^-6", "-2×10^-6", "3*10**-6", "10^-6", "1·10⁻⁶" (además de 1e-6)
+PATRON_POR_DIEZ = re.compile(r"([+-]?)(?:(\d+\.?\d*|\.\d+)[x×X*·])?10(?:\^|\*\*)\(?([+-]?\d+)\)?")
+
+
+def texto_a_numero(texto):
+    """Convierte el texto del usuario a número. Lanza ValueError si no es un número válido."""
+    texto = texto.strip().replace(" ", "")
+    texto = re.sub(r"10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)",
+                   lambda encontrado: "10^" + encontrado.group(1).translate(SUPERINDICES_A_NORMALES), texto)
+    por_diez = PATRON_POR_DIEZ.fullmatch(texto)
+    if por_diez:
+        signo, mantisa, exponente = por_diez.groups()
+        texto = f"{signo}{mantisa or '1'}e{exponente}"
+    numero = float(texto)
+    if math.isnan(numero) or math.isinf(numero):
+        raise ValueError
+    return numero
 
 
 class Carga:
@@ -193,12 +214,13 @@ class SimuladorInteractivo:
             self.figura.canvas.manager.set_window_title("Simulador de cargas eléctricas")
 
         # Zona de la gráfica (izquierda) y zona del panel de resultados (derecha)
-        self.grafica = self.figura.add_axes([0.05, 0.25, 0.55, 0.69])
-        self.panel_resultados = self.figura.add_axes([0.62, 0.25, 0.37, 0.69])
+        self.grafica = self.figura.add_axes([0.05, 0.265, 0.55, 0.675])
+        self.panel_resultados = self.figura.add_axes([0.62, 0.265, 0.37, 0.675])
 
         self._crear_controles()
         self._ajustar_vista()
         self.figura.canvas.mpl_connect("button_press_event", self._al_hacer_clic)
+        self.figura.canvas.mpl_connect("key_press_event", self._al_presionar_tecla)
         self.redibujar()
 
     # ---------- Propiedades de apoyo ----------
@@ -222,12 +244,12 @@ class SimuladorInteractivo:
     # ---------- Controles ----------
 
     def _crear_controles(self):
-        self.figura.text(0.02, 0.185, "Dimensión", fontsize=9, weight="bold")
+        self.figura.text(0.02, 0.178, "Dimensión", fontsize=9, weight="bold")
         self.selector_dimension = RadioButtons(self.figura.add_axes([0.02, 0.03, 0.06, 0.14]),
                                                ("1D", "2D"), active=1)
         self.selector_dimension.on_clicked(self._cambiar_dimension)
 
-        self.figura.text(0.095, 0.185, "El clic en el plano...", fontsize=9, weight="bold")
+        self.figura.text(0.095, 0.178, "El clic en el plano...", fontsize=9, weight="bold")
         self.selector_modo = RadioButtons(self.figura.add_axes([0.095, 0.03, 0.12, 0.14]),
                                           (self.MODO_AGREGAR_CARGA, self.MODO_AGREGAR_PUNTO))
         self.selector_modo.on_clicked(self._cambiar_modo)
@@ -236,13 +258,17 @@ class SimuladorInteractivo:
         filas_y = (0.128, 0.079, 0.030)
         alto_fila = 0.040
 
-        self.figura.text(0.235, 0.185, "Datos", fontsize=9, weight="bold")
+        self.figura.text(0.235, 0.178, "Datos", fontsize=9, weight="bold")
         self.caja_carga = TextBox(self.figura.add_axes([0.31, filas_y[0], 0.12, alto_fila]),
                                   "Carga q (C) ", initial="1e-6")
         self.caja_x = TextBox(self.figura.add_axes([0.31, filas_y[1], 0.12, alto_fila]), "x (m) ", initial="")
         self.caja_y = TextBox(self.figura.add_axes([0.31, filas_y[2], 0.12, alto_fila]), "y (m) ", initial="")
+        # Vista previa del valor de q en notación científica, junto al título "Datos"
+        self.texto_vista_previa = self.figura.text(0.31, 0.178, "", fontsize=9, color="dimgray")
+        self.caja_carga.on_text_change(self._actualizar_vista_previa)
+        self._actualizar_vista_previa(self.caja_carga.text)
 
-        self.figura.text(0.45, 0.185, "Acciones", fontsize=9, weight="bold")
+        self.figura.text(0.45, 0.178, "Acciones", fontsize=9, weight="bold")
         self.boton_aplicar = Button(self.figura.add_axes([0.45, filas_y[0], 0.15, alto_fila]),
                                     "Aplicar en (x, y)")
         self.boton_aplicar.on_clicked(self._al_pulsar_aplicar)
@@ -258,10 +284,62 @@ class SimuladorInteractivo:
     @staticmethod
     def _convertir_a_numero(texto):
         """Convierte el texto a número; rechaza texto no numérico, nan e infinito."""
-        numero = float(texto)
-        if math.isnan(numero) or math.isinf(numero):
-            raise ValueError
-        return numero
+        return texto_a_numero(texto)
+
+    def _actualizar_vista_previa(self, texto):
+        """Muestra cómo se leyó el valor de q mientras el usuario escribe."""
+        if not texto.strip():
+            self.texto_vista_previa.set_text("")
+        else:
+            try:
+                valor = self._convertir_a_numero(texto)
+                self.texto_vista_previa.set_text(f"q = {notacion_cientifica(valor, con_signo=True)} C")
+                self.texto_vista_previa.set_color("dimgray")
+            except ValueError:
+                self.texto_vista_previa.set_text("q no es un número válido")
+                self.texto_vista_previa.set_color("darkred")
+        self.figura.canvas.draw_idle()
+
+    def _cajas_en_orden(self):
+        """Cajas de texto en el orden en que se recorren con Enter (en 1D no hay caja y)."""
+        return [self.caja_carga, self.caja_x] + ([] if self.es_una_dimension else [self.caja_y])
+
+    def _escribir_en(self, caja):
+        """Pasa el cursor a la caja indicada, al final de su texto."""
+        for otra in self._cajas_en_orden():
+            if otra is not caja:
+                otra.stop_typing()
+        if not caja.capturekeystrokes:
+            caja.begin_typing()
+        caja.cursor_index = len(caja.text)
+        caja._rendercursor()
+
+    def _al_presionar_tecla(self, evento):
+        """Enter (o Tab) pasa a la siguiente caja; Enter en la última agrega la carga o el punto."""
+        if evento.key not in ("enter", "return", "tab"):
+            return
+        cajas = self._cajas_en_orden()
+        caja_activa = next((caja for caja in cajas if caja.capturekeystrokes), None)
+        if caja_activa is None:
+            return
+        posicion = cajas.index(caja_activa)
+        if posicion < len(cajas) - 1:
+            self._escribir_en(cajas[posicion + 1])
+            return
+        if evento.key == "tab":
+            self._escribir_en(cajas[0])
+            return
+
+        elementos_antes = len(self.sistema) + len(self.puntos)
+        caja_activa.stop_typing()
+        self._al_pulsar_aplicar(None)
+        if len(self.sistema) + len(self.puntos) > elementos_antes:
+            # Se agregó: se limpian x e y para escribir la siguiente
+            self.caja_x.set_val("")
+            self.caja_y.set_val("")
+            self._escribir_en(self.caja_carga if self.modo == self.MODO_AGREGAR_CARGA else self.caja_x)
+        else:
+            self._escribir_en(caja_activa)  # hubo un error: se queda en la caja para corregir
 
     def _mostrar_mensaje(self, texto, es_error=False):
         self.texto_mensaje.set_text(texto)
@@ -356,7 +434,7 @@ class SimuladorInteractivo:
         try:
             valor = self._convertir_a_numero(self.caja_carga.text)
         except ValueError:
-            self._mostrar_mensaje("El valor de q debe ser un número (ej. 1e-6 o -2e-6).", es_error=True)
+            self._mostrar_mensaje("El valor de q debe ser un número (ej. 1e-6, -2e-6 o 1x10^-6).", es_error=True)
             return
         if not self.CARGA_MINIMA <= abs(valor) <= self.CARGA_MAXIMA:
             self._mostrar_mensaje(f"|q| debe estar entre {self.CARGA_MINIMA:g} C y {self.CARGA_MAXIMA:g} C "
@@ -639,8 +717,9 @@ class SimuladorInteractivo:
         if faltan_cargas > 0 or faltan_puntos > 0:
             lineas += [
                 "CÓMO USAR",
-                " • Escribe q (C) y da clic izquierdo en el plano para",
-                "   agregar una carga (o escribe x, y y pulsa Aplicar).",
+                " • Escribe q (C) (ej. 1e-6 o 1x10^-6) y da clic izquierdo",
+                "   en el plano para agregar una carga.",
+                " • O escribe x, y y pulsa Enter (Enter pasa de caja en caja).",
                 " • Clic sobre una carga: carga objetivo. Clic derecho: borrar.",
                 " • Elige 'Agregar punto P' para los puntos de campo.",
             ]
