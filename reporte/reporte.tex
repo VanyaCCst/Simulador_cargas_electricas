@@ -16,6 +16,12 @@
 \usepackage{graphicx}
 \usepackage{adjustbox}
 \usepackage{needspace}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+% Acercamiento al panel de resultados: #3 y #4 son la fila superior e inferior en pixeles
+\newcommand{\panel}[4][0.72\linewidth]{\fbox{\adjincludegraphics[width=#1,clip,trim={{\dimexpr\width*1578/2557\relax} {\dimexpr\height-\width*#4/2557\relax} {\dimexpr\width-\width*2190/2557\relax} {\dimexpr\width*#3/2557\relax}}]{#2}}}
+\setlength{\fboxsep}{2pt}
 % Captura del simulador sin barra de titulo, barra de tareas ni franja blanca derecha
 \newcommand{\captura}[2][0.76\linewidth]{\adjincludegraphics[width=#1,clip,trim={{.012\width} {\dimexpr\height-.5194\width\relax} {.11\width} {.0117\width}}]{#2}}
 \usepackage{float}
@@ -306,10 +312,12 @@ sección~\ref{sec:validaciones}.
   \caption{Caso 1: fuerzas sobre $q_1$. Comprobación: $q_1 E = \num{+6.992e-3}\,\si{\newton}$.}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \captura{prueba_1.png}
-  \caption{Caso 1 en el simulador (modo 1D). La flecha verde es la fuerza neta sobre $q_1$.}
+  \par\medskip
+  \panel{prueba_1.png}{246}{457}
+  \caption{Caso 1 en el simulador (modo 1D). La flecha verde es la fuerza neta sobre $q_1$. Abajo: acercamiento al panel de resultados.}
   \label{fig:caso1}
 \end{figure}
 
@@ -359,11 +367,13 @@ $F_{\text{neta}} = \num{7.991e-3} - \num{0.999e-3} = \num{6.992e-3}\,\si{\newton
            $q_1\vect{E} = (\num{+6.799e-3},\ \num{-3.292e-3})\,\si{\newton}$.}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \captura{prueba_2.png}
+  \par\medskip
+  \panel{prueba_2.png}{246}{493}
   \caption{Caso 2 en el simulador (modo 2D). Flechas naranjas: fuerzas individuales sobre
-           $q_1$; flecha verde: fuerza neta.}
+           $q_1$; flecha verde: fuerza neta. Abajo: acercamiento al panel de resultados.}
   \label{fig:caso2}
 \end{figure}
 
@@ -395,11 +405,13 @@ $P_1 = (1,\,1)$, $P_2 = (3,\,2)$ y $P_3 = (-2,\,-1)$ (en metros).
   \caption{Caso 3: campo eléctrico total en los puntos $P$.}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \captura{prueba_3.png}
+  \par\medskip
+  \panel{prueba_3.png}{101}{456}
   \caption{Caso 3 en el simulador. Las cruces moradas son los puntos $P$ y sus flechas el
-           campo total en cada uno.}
+           campo total en cada uno. Abajo: acercamiento al panel de resultados.}
   \label{fig:caso3}
 \end{figure}
 
@@ -661,7 +673,7 @@ agrega.
   \captura{prueba_12.png}
   \caption{Prueba 12: tampoco se puede colocar una carga sobre un punto $P$.}
 \end{figure}
-\needspace{11.5cm}
+\needspace{23cm}
 \subsection*{Prueba 13: fuerza de una carga sobre sí misma}
 \addcontentsline{toc}{subsection}{Prueba 13: fuerza de una carga sobre sí misma}
 \textbf{Procedimiento:} con las cargas del caso 2 se eligieron distintas cargas como carga objetivo.\\
@@ -669,18 +681,31 @@ agrega.
 
 \begin{figure}[H]
   \centering
-  \begin{subfigure}{0.8\textwidth}
+  \begin{subfigure}{0.62\textwidth}
     \captura[\linewidth]{prueba_13_1.png}
     \caption{Primera carga objetivo.}
   \end{subfigure}
   \par\medskip
-  \begin{subfigure}{0.8\textwidth}
+  \begin{subfigure}{0.62\textwidth}
     \captura[\linewidth]{prueba_13_2.png}
     \caption{Otra carga objetivo.}
   \end{subfigure}
   \caption{Prueba 13: la carga objetivo nunca aparece en su propia tabla de fuerzas.}
 \end{figure}
-\needspace{11.5cm}
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \centering\panel[\linewidth]{prueba_13_1.png}{246}{493}
+    \caption{}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.49\textwidth}
+    \centering\panel[\linewidth]{prueba_13_2.png}{246}{493}
+    \caption{}
+  \end{subfigure}
+  \caption{Acercamiento a los paneles de la figura anterior: en cada tabla aparecen las otras tres cargas, nunca la carga objetivo.}
+\end{figure}
+\needspace{21cm}
 \subsection*{Prueba 14: mínimo de cargas}
 \addcontentsline{toc}{subsection}{Prueba 14: mínimo de cargas}
 \textbf{Procedimiento:} se dejaron menos cargas que el mínimo: 2 cargas en 2D y 1 carga en 1D.\\
@@ -710,7 +735,7 @@ agrega.
   \captura{prueba_15.png}
   \caption{Prueba 15: el programa exige al menos 3 puntos $P$.}
 \end{figure}
-\needspace{11.5cm}
+\needspace{21cm}
 \subsection*{Prueba 16: máximo de cargas y puntos}
 \addcontentsline{toc}{subsection}{Prueba 16: máximo de cargas y puntos}
 \textbf{Procedimiento:} se intentó agregar una séptima carga y un sexto punto $P$.\\
@@ -729,7 +754,7 @@ agrega.
   \end{subfigure}
   \caption{Prueba 16: límites de cantidad.}
 \end{figure}
-\needspace{11.5cm}
+\needspace{21cm}
 \subsection*{Prueba 17: cambio entre 1D y 2D}
 \addcontentsline{toc}{subsection}{Prueba 17: cambio entre 1D y 2D}
 \textbf{Procedimiento:} en 2D se agregó una carga fuera del eje $x$ y se cambió a 1D; después, en 1D, se agregaron cargas y se cambió a 2D.\\
@@ -817,9 +842,9 @@ El tipo de interacción depende solo del signo del producto $q_1 q_i$. En los ca
 las cargas de signo opuesto a la carga objetivo la atraen (por ejemplo, $q_2$ sobre
 $q_1$) y las del mismo signo la repelen (por ejemplo, $q_3$ sobre $q_1$). Para aislar
 este efecto se colocaron dos cargas de \uC{1} separadas \SI{1}{\meter} y después se
-cambió el signo de una de ellas:
+cambió el signo de una de ellas (figuras~\ref{fig:signo} y~\ref{fig:signo-panel}).
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \begin{subfigure}{0.8\textwidth}
     \captura[\linewidth]{prueba_23_1.png}
@@ -833,6 +858,20 @@ cambió el signo de una de ellas:
   \caption{Efecto del signo. La magnitud es la misma en ambos casos
            ($\num{8.990e-3}\,\si{\newton}$), pero el sentido se invierte.}
   \label{fig:signo}
+\end{figure}
+\begin{figure}[!htbp]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \centering\panel[\linewidth]{prueba_23_1.png}{246}{421}
+    \caption{}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.49\textwidth}
+    \centering\panel[\linewidth]{prueba_23_2.png}{246}{421}
+    \caption{}
+  \end{subfigure}
+  \caption{Acercamiento a los paneles de la figura anterior: misma magnitud, sentido y tipo opuestos.}
+  \label{fig:signo-panel}
 \end{figure}
 
 La magnitud de la fuerza no cambia, porque la ley de Coulomb usa $|q_1 q_2|$; lo que
@@ -871,18 +910,22 @@ la superposición es una suma vectorial: dos fuerzas no nulas pueden sumar cero.
 parecido se ve en la figura~\ref{fig:distancia}: justo a la mitad entre dos cargas
 iguales el campo es exactamente cero.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \captura{prueba_25.png}
-  \caption{Tres cargas iguales: la fuerza neta sobre la carga central es nula.}
+  \par\medskip
+  \panel{prueba_25.png}{246}{547}
+  \caption{Tres cargas iguales: la fuerza neta sobre la carga central es nula. Abajo: acercamiento al panel de resultados.}
   \label{fig:simetria}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \captura{prueba_24.png}
+  \par\medskip
+  \panel{prueba_24.png}{246}{511}
   \caption{Dos cargas iguales separadas \SI{1}{\meter}. En $P_1$, a la mitad entre ellas,
-           el campo es cero.}
+           el campo es cero. Abajo: acercamiento al panel de resultados.}
   \label{fig:distancia}
 \end{figure}
 
