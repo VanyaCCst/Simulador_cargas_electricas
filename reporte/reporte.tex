@@ -1,0 +1,1000 @@
+% =====================================================================
+%  Reporte del proyecto final - Simulador de cargas eléctricas
+%  Mecánica y Electromagnetismo - ESCOM-IPN - Grupo 2CV2
+%  Compilar con:  pdflatex reporte.tex   (dos veces, para el índice)
+%  Las capturas y logos se toman de ../Imágenes/Pruebas_imágenes/ y
+%  ../Imágenes/Reporte_imágenes/
+% =====================================================================
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{adjustbox}
+\usepackage{needspace}
+% Captura del simulador sin barra de titulo, barra de tareas ni franja blanca derecha
+\newcommand{\captura}[2][0.76\linewidth]{\adjincludegraphics[width=#1,clip,trim={{.012\width} {\dimexpr\height-.5194\width\relax} {.11\width} {.0117\width}}]{#2}}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{siunitx}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../Imágenes/Pruebas_imágenes/}{../Imágenes/Reporte_imágenes/}}
+\sisetup{exponent-product = \times, output-decimal-marker = {.}, per-mode = symbol}
+\captionsetup{font=small, labelfont=bf}
+\setlength{\parskip}{0.4em}
+
+% Atajos
+\newcommand{\kc}{k}                       % constante de Coulomb
+\newcommand{\vect}[1]{\vec{#1}}
+\newcommand{\uC}[1]{\SI{#1}{\micro\coulomb}}
+
+\begin{document}
+
+% =====================================================================
+%  PORTADA
+% =====================================================================
+\begin{titlepage}
+  \centering
+  \begin{minipage}{0.24\textwidth}
+    \centering\includegraphics[height=4cm]{logo_ipn.png}
+  \end{minipage}%
+  \begin{minipage}{0.52\textwidth}
+    \centering
+    {\large INSTITUTO POLITÉCNICO NACIONAL\par}
+    \vspace{0.3cm}
+    {\large ESCUELA SUPERIOR DE CÓMPUTO\par}
+  \end{minipage}%
+  \begin{minipage}{0.24\textwidth}
+    \centering\includegraphics[width=\textwidth]{logo_escom.png}
+  \end{minipage}
+  \vspace{2.2cm}
+  {\Large Mecánica y Electromagnetismo\par}
+  \vspace{0.6cm}
+  {\Large Proyecto final -- Tercer parcial\par}
+  \vspace{1.5cm}
+  {\huge\bfseries Simulador de cargas eléctricas,\\[0.2cm] fuerzas y campo eléctrico\par}
+  \vspace{2.2cm}
+  {\large\bfseries Integrantes\par}
+  \vspace{0.3cm}
+  {\large
+    Castillo Castillo Vanya\\
+    Hernández Luna Ángel Adrián\\
+    Pineda Godinez Abel\\
+    Ugalde Puebla Sara Mariana\par}
+  \vspace{1.5cm}
+  {\large \textbf{Grupo:} 2CV2\par}
+  \vspace{0.3cm}
+  {\large \textbf{Profesor:} Dr. David Correa Coyac\par}
+  \vfill
+  {\large 7 de diciembre de 2026\par}
+\end{titlepage}
+
+\section*{Objetivo}
+Desarrollar un programa en Python que represente un sistema de cargas eléctricas
+puntuales en una o dos dimensiones y que, aplicando la ley de Coulomb y el principio
+de superposición, calcule las fuerzas individuales y la fuerza neta sobre una carga
+elegida, así como el campo eléctrico total en puntos definidos por el usuario,
+mostrando los resultados de forma numérica y gráfica.
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Fundamento físico}
+% =====================================================================
+
+\subsection{Carga eléctrica puntual}
+Una carga puntual es una carga cuyo tamaño es despreciable comparado con las
+distancias que la separan de otras cargas. Se describe con su valor $q$ (en coulombs,
+\si{\coulomb}), que puede ser positivo o negativo, y con su posición. Cargas del mismo
+signo se repelen y cargas de signo opuesto se atraen.
+
+\subsection{Ley de Coulomb}
+La magnitud de la fuerza entre dos cargas puntuales $q_1$ y $q_2$ separadas una
+distancia $r$ es
+\begin{equation}
+  F = \kc\,\frac{|q_1 q_2|}{r^2},
+  \qquad \kc = \SI{8.99e9}{\newton\meter\squared\per\coulomb\squared}.
+  \label{eq:coulomb}
+\end{equation}
+La fuerza actúa sobre la línea que une a las cargas. En forma vectorial, la fuerza que
+$q_i$ ejerce sobre $q_1$ es
+\begin{equation}
+  \vect{F}_{i\to 1} = \kc\,\frac{q_1 q_i}{r^2}\,\hat{r},
+  \qquad \hat{r} = \frac{(x_1 - x_i,\; y_1 - y_i)}{r},
+  \qquad r = \sqrt{(x_1-x_i)^2 + (y_1-y_i)^2},
+  \label{eq:coulomb-vector}
+\end{equation}
+donde $\hat{r}$ es el vector unitario que va \emph{de $q_i$ hacia $q_1$}. Si
+$q_1 q_i > 0$ (mismo signo), la fuerza apunta en el sentido de $\hat{r}$, alejándose de
+$q_i$: \textbf{repulsión}. Si $q_1 q_i < 0$ (signos opuestos), apunta en sentido
+contrario, hacia $q_i$: \textbf{atracción}. Sus componentes son
+\begin{equation}
+  F_x = \kc\,\frac{q_1 q_i}{r^2}\cdot\frac{x_1-x_i}{r},
+  \qquad
+  F_y = \kc\,\frac{q_1 q_i}{r^2}\cdot\frac{y_1-y_i}{r}.
+\end{equation}
+
+\subsection{Principio de superposición}
+Cuando hay varias cargas, la fuerza total (fuerza neta) sobre una carga es la suma
+\emph{vectorial} de las fuerzas que cada una de las demás ejerce sobre ella, calculadas
+como si las otras no existieran:
+\begin{equation}
+  \vect{F}_{\text{neta}} = \sum_{i\neq 1} \vect{F}_{i\to 1},
+  \qquad
+  F_{\text{neta},x} = \sum_{i\neq 1} F_{x,i},
+  \qquad
+  F_{\text{neta},y} = \sum_{i\neq 1} F_{y,i}.
+\end{equation}
+Su magnitud y dirección se obtienen con
+\begin{equation}
+  |\vect{F}_{\text{neta}}| = \sqrt{F_{\text{neta},x}^2 + F_{\text{neta},y}^2},
+  \qquad
+  \theta = \operatorname{atan2}\!\left(F_{\text{neta},y},\,F_{\text{neta},x}\right),
+\end{equation}
+donde $\theta$ se mide desde el eje $+x$ y la función $\operatorname{atan2}$ toma en
+cuenta el cuadrante. En una dimensión basta con sumar las componentes $x$ con su signo:
+el signo del resultado indica el sentido ($+x$ o $-x$).
+
+\subsection{Campo eléctrico}
+El campo eléctrico en un punto $P$ es la fuerza por unidad de carga que sentiría una
+carga de prueba positiva colocada ahí. El campo de una carga puntual tiene magnitud
+\begin{equation}
+  E = \kc\,\frac{|q|}{r^2},
+\end{equation}
+y apunta alejándose de la carga si $q>0$ y hacia la carga si $q<0$. En forma vectorial,
+con $\hat{r}$ el unitario que va \emph{de la carga hacia el punto}:
+\begin{equation}
+  \vect{E}_i = \kc\,\frac{q_i}{r_i^2}\,\hat{r}_i,
+  \qquad
+  \vect{E}_{\text{total}} = \sum_i \vect{E}_i .
+\end{equation}
+El campo total también se obtiene por superposición. El campo no está definido en la
+posición de una carga puntual, porque ahí $r=0$.
+
+\subsection{Relación entre fuerza y campo}
+Si en un punto el campo producido por las demás cargas es $\vect{E}$, una carga $q$
+colocada en ese punto experimenta la fuerza
+\begin{equation}
+  \vect{F} = q\,\vect{E}.
+  \label{eq:fqe}
+\end{equation}
+El programa usa esta relación como comprobación: calcula el campo que producen las demás
+cargas en la posición de la carga elegida, lo multiplica por su valor y verifica que el
+resultado coincide con la fuerza neta obtenida con la ley de Coulomb.
+
+% =====================================================================
+\section{Descripción del programa}
+% =====================================================================
+
+El simulador está escrito en \textbf{Python 3} con programación orientada a objetos y
+usa dos librerías: \textbf{NumPy}, para la malla de puntos del mapa de dirección del
+campo, y \textbf{Matplotlib}, para la ventana interactiva (gráfica, botones, cuadros de
+texto y clics). El código fuente, el README y los archivos para ejecutarlo están en el
+repositorio:
+\begin{center}
+  \url{https://github.com/VanyaCCst/Simulador_cargas_electricas}
+\end{center}
+
+El programa se organiza en cinco clases:
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\textwidth}{>{\ttfamily}l X}
+    \toprule
+    \textrm{\textbf{Clase}} & \textbf{Qué hace} \\
+    \midrule
+    Carga & Guarda el valor $q$ y la posición $(x,y)$ de una carga; calcula su distancia a un punto. \\
+    PuntoCampo & Punto $P$ donde se calcula el campo eléctrico. \\
+    FuerzaIndividual & Guarda el resultado de una fuerza: distancia, magnitud, componentes y tipo (atracción o repulsión). \\
+    SistemaCargas & Contiene la lista de cargas y \textbf{todos los cálculos físicos}: ley de Coulomb, superposición y campo eléctrico. \\
+    SimuladorInteractivo & La ventana: recibe los clics y datos del usuario, los valida, pide los cálculos a \texttt{SistemaCargas} y dibuja los resultados. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Clases del programa.}
+\end{table}
+
+Los cálculos siguen directamente las ecuaciones de la sección anterior. Por ejemplo,
+para cada carga distinta de la elegida, el método \texttt{calcular\_fuerzas\_sobre}
+calcula $\Delta x$, $\Delta y$ y $r$, la fuerza con signo $\kc q_1 q_i/r^2$, sus
+componentes multiplicando por $\Delta x/r$ y $\Delta y/r$, y las suma para obtener la
+fuerza neta. La carga elegida se omite en el ciclo, de modo que nunca se calcula la
+fuerza de una carga sobre sí misma.
+
+% =====================================================================
+\section{Cómo utilizar el programa}
+% =====================================================================
+
+\subsection{Instalación y ejecución}
+\begin{enumerate}[leftmargin=*]
+  \item Instalar Python 3.9 o superior.
+  \item Instalar las dependencias desde la carpeta del proyecto:
+        \texttt{pip install -r requirements.txt}
+  \item Ejecutar: \texttt{python simulador.py}
+\end{enumerate}
+
+\subsection{Uso}
+Se abre una ventana con el plano a la izquierda, el panel de resultados a la derecha y
+los controles abajo (figura~\ref{fig:caso2}).
+\begin{itemize}[leftmargin=*]
+  \item En \emph{Dimensión} se elige \textbf{1D} (todo sobre el eje $x$) o \textbf{2D}.
+  \item En \emph{¿Qué quieres agregar?} se elige \textbf{Agregar carga} o
+        \textbf{Agregar punto P}. Arriba de la gráfica se indica qué agrega el clic.
+  \item Para agregar una carga se escribe su valor en \emph{Carga q (C)} y se da clic
+        izquierdo en el plano, o se escriben las coordenadas en \emph{x (m)} y
+        \emph{y (m)} y se pulsa el botón (o Enter).
+  \item Un clic izquierdo sobre una carga la elige como \textbf{carga objetivo} (aro
+        dorado); un clic derecho sobre una carga o un punto lo elimina.
+  \item Se necesitan al menos 2 cargas en 1D, 3 en 2D y 3 puntos $P$; el panel indica
+        lo que falta. Los resultados se recalculan al instante con cada cambio.
+\end{itemize}
+
+En la gráfica las cargas positivas son rojas con signo $+$ y las negativas azules con
+signo $-$; las fuerzas individuales son flechas naranjas, la fuerza neta una flecha
+verde y el campo en cada punto $P$ una flecha morada. El largo de cada flecha es
+proporcional a su magnitud. Las flechas grises indican solo la dirección del campo en
+todo el plano.
+
+\subsection{Unidades}
+\begin{itemize}[leftmargin=*]
+  \item Cargas en coulombs (\si{\coulomb}). Se pueden escribir en notación científica:
+        \texttt{1e-6} o \texttt{1x10\^{}-6} equivalen a \uC{1}.
+  \item Posiciones y distancias en metros (\si{\meter}).
+  \item Fuerzas en newtons (\si{\newton}); campo eléctrico en \si{\newton\per\coulomb};
+        ángulos en grados medidos desde el eje $+x$.
+\end{itemize}
+Todos los datos se manejan en unidades del SI, por lo que no se requiere ninguna
+conversión interna.
+
+\subsection{Validaciones}
+El programa verifica que los datos sean numéricos (los cuadros de texto no permiten
+escribir letras), impide colocar dos cargas en la misma posición (deben estar separadas
+al menos \SI{1}{\micro\meter}), impide colocar un punto $P$ sobre una carga (para no
+calcular el campo donde $r=0$) y no calcula la fuerza de una carga sobre sí misma.
+También limita los valores de entrada para evitar desbordes numéricos:
+$\SI{e-18}{\coulomb} \le |q| \le \SI{1000}{\coulomb}$ con $q\neq 0$ y
+$|x|,|y| \le \SI{e6}{\meter}$. Las pruebas de estas validaciones están en la
+sección~\ref{sec:validaciones}.
+
+% =====================================================================
+\section{Casos de prueba}
+% =====================================================================
+
+\subsection{Caso 1: una dimensión}
+
+\textbf{Datos de entrada} (modo 1D, carga objetivo $q_1$):
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{ccc}
+    \toprule
+    Carga & Valor & Posición $x$ (\si{\meter}) \\
+    \midrule
+    $q_1$ & $+\uC{4}$ & 0 \\
+    $q_2$ & $-\uC{2}$ & 3 \\
+    $q_3$ & $+\uC{1}$ & 6 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Caso 1: cargas sobre el eje $x$.}
+\end{table}
+
+\textbf{Resultados del programa:}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{ccccc}
+    \toprule
+    De & $r$ (\si{\meter}) & $|F|$ (\si{\newton}) & Sentido & Tipo \\
+    \midrule
+    $q_2$ & 3.000 & \num{7.991e-3} & $+x$ & Atracción \\
+    $q_3$ & 6.000 & \num{9.989e-4} & $-x$ & Repulsión \\
+    \midrule
+    Neta  &       & \num{6.992e-3} & $+x$ & \\
+    \bottomrule
+  \end{tabular}
+  \caption{Caso 1: fuerzas sobre $q_1$. Comprobación: $q_1 E = \num{+6.992e-3}\,\si{\newton}$.}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_1.png}
+  \caption{Caso 1 en el simulador (modo 1D). La flecha verde es la fuerza neta sobre $q_1$.}
+  \label{fig:caso1}
+\end{figure}
+
+\textbf{Interpretación.} $q_2$ es negativa y $q_1$ positiva, así que $q_2$
+\emph{atrae} a $q_1$ hacia la derecha ($+x$). $q_3$ es positiva, igual que $q_1$, por lo
+que la \emph{repele} hacia la izquierda ($-x$). $q_3$ tiene la mitad de carga que $q_2$
+y está al doble de distancia, así que su fuerza es 8 veces menor
+($\tfrac{1}{2}\cdot\tfrac{1}{2^2} = \tfrac{1}{8}$). Por eso domina la
+atracción de $q_2$ y la fuerza neta apunta hacia $+x$:
+$F_{\text{neta}} = \num{7.991e-3} - \num{0.999e-3} = \num{6.992e-3}\,\si{\newton}$.
+
+\subsection{Caso 2: dos dimensiones}
+
+\textbf{Datos de entrada} (modo 2D, carga objetivo $q_1$):
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{ccc}
+    \toprule
+    Carga & Valor & Posición $(x,y)$ (\si{\meter}) \\
+    \midrule
+    $q_1$ & $+\uC{2}$ & $(0,\,0)$ \\
+    $q_2$ & $-\uC{4}$ & $(2,\,0)$ \\
+    $q_3$ & $+\uC{3}$ & $(1,\,2)$ \\
+    $q_4$ & $-\uC{1}$ & $(-1,\,1)$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Caso 2: cargas en el plano.}
+\end{table}
+
+\textbf{Resultados del programa:}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{cccccc}
+    \toprule
+    De & $r$ (\si{\meter}) & $F_x$ (\si{\newton}) & $F_y$ (\si{\newton}) & $|F|$ (\si{\newton}) & Tipo \\
+    \midrule
+    $q_2$ & 2.000 & \num{+1.798e-2} & 0              & \num{1.798e-2} & Atracción \\
+    $q_3$ & 2.236 & \num{-4.825e-3} & \num{-9.649e-3} & \num{1.079e-2} & Repulsión \\
+    $q_4$ & 1.414 & \num{-6.357e-3} & \num{+6.357e-3} & \num{8.990e-3} & Atracción \\
+    \midrule
+    Neta  &       & \num{+6.799e-3} & \num{-3.292e-3} & \num{7.554e-3} & $\theta = \ang{-25.84}$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Caso 2: fuerzas sobre $q_1$. Comprobación:
+           $q_1\vect{E} = (\num{+6.799e-3},\ \num{-3.292e-3})\,\si{\newton}$.}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_2.png}
+  \caption{Caso 2 en el simulador (modo 2D). Flechas naranjas: fuerzas individuales sobre
+           $q_1$; flecha verde: fuerza neta.}
+  \label{fig:caso2}
+\end{figure}
+
+\textbf{Interpretación.} $q_2$ (negativa) atrae a $q_1$ hacia $+x$; $q_3$ (positiva)
+la repele en dirección opuesta a $q_3$, es decir, hacia abajo a la izquierda; $q_4$
+(negativa) la atrae hacia arriba a la izquierda. La fuerza más grande es la de $q_2$,
+porque tiene la carga de mayor magnitud. Al sumar vectorialmente, las componentes en
+$x$ de $q_3$ y $q_4$ reducen la de $q_2$, y en $y$ la repulsión de $q_3$ supera a la
+atracción de $q_4$. La fuerza neta queda en el cuarto cuadrante, a $\ang{-25.84}$ del
+eje $+x$. Se observa que la magnitud de la fuerza neta ($\num{7.554e-3}\,\si{\newton}$)
+es menor que la de $q_2$ sola: las fuerzas se suman como vectores, no como números.
+
+\subsection{Caso 3: campo eléctrico}
+
+Con las mismas cargas del caso 2 se definieron tres puntos:
+$P_1 = (1,\,1)$, $P_2 = (3,\,2)$ y $P_3 = (-2,\,-1)$ (en metros).
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{ccccc}
+    \toprule
+    Punto & $E_x$ (\si{\newton\per\coulomb}) & $E_y$ (\si{\newton\per\coulomb}) & $|E|$ (\si{\newton\per\coulomb}) & $\theta$ \\
+    \midrule
+    $P_1(1,1)$   & \num{+1.682e4} & \num{-3.333e4} & \num{3.733e4} & \ang{-63.2} \\
+    $P_2(3,2)$   & \num{+4.164e3} & \num{-5.794e3} & \num{7.135e3} & \ang{-54.3} \\
+    $P_3(-2,-1)$ & \num{-1.420e3} & \num{-5.464e2} & \num{1.521e3} & \ang{-158.9} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Caso 3: campo eléctrico total en los puntos $P$.}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_3.png}
+  \caption{Caso 3 en el simulador. Las cruces moradas son los puntos $P$ y sus flechas el
+           campo total en cada uno.}
+  \label{fig:caso3}
+\end{figure}
+
+\textbf{Interpretación.} El campo en $P_1$ es el más intenso porque $P_1$ está muy cerca
+de las cargas; en particular, $q_3$ ($+\uC{3}$) está a solo \SI{1}{\meter} justo arriba
+de $P_1$ y lo empuja hacia abajo, y $q_2$ ($-\uC{4}$) lo atrae hacia abajo a la derecha.
+Por eso el campo apunta principalmente hacia $-y$. $P_3$ es el punto más alejado de las
+cargas y su campo es el más débil (unas 25 veces menor que en $P_1$); ahí domina la
+repulsión de $q_1$ (positiva, a $\sqrt{5}$\,m), que lo empuja hacia abajo a la izquierda.
+Los vectores morados de la figura~\ref{fig:caso3} muestran estas direcciones y el mapa
+gris muestra que las líneas de campo salen de las cargas positivas y entran en las
+negativas.
+
+% =====================================================================
+\section{Cálculo manual}
+% =====================================================================
+
+Para verificar el programa se calcularon a mano las fuerzas del caso 2 y el campo en
+$P_1$. Las hojas del cálculo hecho a mano se incluyen en las figuras~\ref{fig:manual1}
+a~\ref{fig:manual3}.
+
+\subsection{Fuerzas individuales sobre \texorpdfstring{$q_1$}{q1}}
+$\Delta x$ y $\Delta y$ se miden de la otra carga hacia $q_1$: $\Delta x = x_1 - x_i$,
+$\Delta y = y_1 - y_i$.
+
+\paragraph{Fuerza de $q_2$ sobre $q_1$} (signos opuestos: atracción).
+\begin{align*}
+  \Delta x &= 0-2 = -2\ \si{\meter}, \qquad \Delta y = 0, \qquad r = \sqrt{(-2)^2+0^2} = 2\ \si{\meter}\\
+  F &= \frac{(8.99\times10^{9})(2\times10^{-6})(4\times10^{-6})}{2^2}
+     = \frac{0.07192}{4} = \num{1.798e-2}\ \si{\newton}\\
+  F_x &= -F\,\frac{\Delta x}{r} = -(\num{1.798e-2})\left(\frac{-2}{2}\right) = \num{+1.798e-2}\ \si{\newton},
+  \qquad F_y = 0
+\end{align*}
+
+\paragraph{Fuerza de $q_3$ sobre $q_1$} (mismo signo: repulsión).
+\begin{align*}
+  \Delta x &= 0-1 = -1\ \si{\meter}, \qquad \Delta y = 0-2 = -2\ \si{\meter}, \qquad r = \sqrt{5} = 2.236\ \si{\meter}\\
+  F &= \frac{(8.99\times10^{9})(2\times10^{-6})(3\times10^{-6})}{5}
+     = \frac{0.05394}{5} = \num{1.079e-2}\ \si{\newton}\\
+  F_x &= F\,\frac{\Delta x}{r} = (\num{1.0788e-2})(-0.4472) = \num{-4.825e-3}\ \si{\newton}\\
+  F_y &= F\,\frac{\Delta y}{r} = (\num{1.0788e-2})(-0.8944) = \num{-9.649e-3}\ \si{\newton}
+\end{align*}
+
+\paragraph{Fuerza de $q_4$ sobre $q_1$} (signos opuestos: atracción).
+\begin{align*}
+  \Delta x &= 0-(-1) = 1\ \si{\meter}, \qquad \Delta y = 0-1 = -1\ \si{\meter}, \qquad r = \sqrt{2} = 1.414\ \si{\meter}\\
+  F &= \frac{(8.99\times10^{9})(2\times10^{-6})(1\times10^{-6})}{2}
+     = \frac{0.01798}{2} = \num{8.990e-3}\ \si{\newton}\\
+  F_x &= -F\,\frac{\Delta x}{r} = -(\num{8.99e-3})(0.7071) = \num{-6.357e-3}\ \si{\newton}\\
+  F_y &= -F\,\frac{\Delta y}{r} = -(\num{8.99e-3})(-0.7071) = \num{+6.357e-3}\ \si{\newton}
+\end{align*}
+
+\subsection{Fuerza neta sobre \texorpdfstring{$q_1$}{q1}}
+\begin{align*}
+  F_{\text{neta},x} &= \num{1.798e-2} - \num{4.825e-3} - \num{6.357e-3} = \num{+6.799e-3}\ \si{\newton}\\
+  F_{\text{neta},y} &= 0 - \num{9.649e-3} + \num{6.357e-3} = \num{-3.292e-3}\ \si{\newton}\\
+  |\vect{F}_{\text{neta}}| &= \sqrt{(\num{6.799e-3})^2 + (\num{3.292e-3})^2}
+     = \sqrt{\num{5.706e-5}} = \num{7.554e-3}\ \si{\newton}\\
+  \theta &= -\tan^{-1}\!\left(\frac{3.292}{6.799}\right) = -\tan^{-1}(0.4842) = \ang{-25.84}
+\end{align*}
+El ángulo es negativo porque $F_x > 0$ y $F_y < 0$ (cuarto cuadrante).
+
+\subsection{Campo eléctrico en \texorpdfstring{$P_1(1,1)$}{P1(1,1)}}
+Ahora $\Delta$ se mide de la carga hacia el punto ($\Delta x = 1 - x_i$,
+$\Delta y = 1 - y_i$) y $E_i = \kc q_i / r_i^2$ conserva el signo de la carga.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{cccccc}
+    \toprule
+    Carga & $(\Delta x,\Delta y)$ & $r$ (\si{\meter}) & $E_i$ (\si{\newton\per\coulomb}) & $E_{x,i}$ (\si{\newton\per\coulomb}) & $E_{y,i}$ (\si{\newton\per\coulomb}) \\
+    \midrule
+    $q_1$ & $(1,1)$  & $\sqrt{2}$ & $+8\,990$    & $+6\,357$  & $+6\,357$ \\
+    $q_2$ & $(-1,1)$ & $\sqrt{2}$ & $-17\,980$   & $+12\,714$ & $-12\,714$ \\
+    $q_3$ & $(0,-1)$ & 1          & $+26\,970$   & 0          & $-26\,970$ \\
+    $q_4$ & $(2,0)$  & 2          & $-2\,247.5$  & $-2\,248$  & 0 \\
+    \midrule
+    Total &          &            &              & $+16\,823$ & $-33\,327$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Contribución de cada carga al campo en $P_1$.}
+\end{table}
+
+\begin{align*}
+  |\vect{E}| &= \sqrt{16\,823^2 + 33\,327^2} = \sqrt{\num{1.394e9}} = \num{3.733e4}\ \si{\newton\per\coulomb}\\
+  \theta &= -\tan^{-1}\!\left(\frac{33\,327}{16\,823}\right) = -\tan^{-1}(1.981) = \ang{-63.2}
+\end{align*}
+
+\subsection{Comparación con el programa}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lll}
+    \toprule
+    Resultado & Cálculo manual & Programa \\
+    \midrule
+    $\vect{F}$ de $q_2$ ($F_x$, $F_y$) & $\num{+1.798e-2}$, 0 & $\num{+1.798e-2}$, 0 \\
+    $\vect{F}$ de $q_3$ ($F_x$, $F_y$) & $\num{-4.825e-3}$, $\num{-9.649e-3}$ & $\num{-4.825e-3}$, $\num{-9.649e-3}$ \\
+    $\vect{F}$ de $q_4$ ($F_x$, $F_y$) & $\num{-6.357e-3}$, $\num{+6.357e-3}$ & $\num{-6.357e-3}$, $\num{+6.357e-3}$ \\
+    Fuerza neta ($|F|$, $\theta$) & $\num{7.554e-3}\,\si{\newton}$, \ang{-25.84} & $\num{7.554e-3}\,\si{\newton}$, \ang{-25.84} \\
+    Campo en $P_1$ ($|E|$, $\theta$) & $\num{3.733e4}\,\si{\newton\per\coulomb}$, \ang{-63.2} & $\num{3.733e4}\,\si{\newton\per\coulomb}$, \ang{-63.2} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Los resultados manuales coinciden con los del programa en las cuatro cifras
+           significativas mostradas.}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{prueba_4_1.jpeg}
+  \caption{Cálculo manual (hoja 1).}
+  \label{fig:manual1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{prueba_4_2.jpeg}
+  \caption{Cálculo manual (hoja 2).}
+  \label{fig:manual2}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{prueba_4_3.jpeg}
+  \caption{Cálculo manual (hoja 3).}
+  \label{fig:manual3}
+\end{figure}
+
+% =====================================================================
+\section{Pruebas de validación e interacción}
+\label{sec:validaciones}
+% =====================================================================
+
+Además de los tres casos (pruebas 1 a 3) y del cálculo manual (prueba 4), se siguió un
+plan de pruebas (archivo \texttt{PRUEBAS.txt} del repositorio) para comprobar que el
+programa rechaza los datos inválidos y que la ventana responde correctamente. Las
+pruebas 23 a 25 se usan en el análisis de la sección~\ref{sec:analisis}. En las pruebas
+de validación el mensaje de error aparece en rojo abajo a la derecha y el dato no se
+agrega.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{c >{\raggedright\arraybackslash}p{5cm} X}
+    \toprule
+    \textbf{Prueba} & \textbf{Qué se prueba} & \textbf{Resultado} \\
+    \midrule
+    5  & Letras en $q$ & No se escriben; aviso ``\texttt{'a' no se acepta}''. \\
+    6  & Letras en las coordenadas & No se escriben; aviso en rojo. \\
+    7  & Carga igual a cero & Rechazada: $|q|$ debe estar entre $10^{-18}$ y 1000\,C. \\
+    8  & Carga fuera de rango & Rechazada con el mismo mensaje. \\
+    9  & Coordenadas fuera de rango & Rechazadas: deben estar entre $\pm10^{6}$\,m. \\
+    10 & Dos cargas en la misma posición & Rechazada: ``\texttt{Ya hay una carga ahí}''. \\
+    11 & Punto $P$ sobre una carga & Rechazado: no se calcula el campo sobre una carga. \\
+    12 & Carga sobre un punto $P$ & Rechazada por la misma razón. \\
+    13 & Fuerza de una carga sobre sí misma & La carga objetivo nunca aparece en su propia tabla. \\
+    14 & Mínimo de cargas & El panel indica cuántas faltan (2 en 1D, 3 en 2D). \\
+    15 & Mínimo de puntos $P$ & El panel indica cuántos faltan (mínimo 3). \\
+    16 & Máximo de cargas y puntos & No se aceptan más de 6 cargas ni más de 5 puntos. \\
+    17 & Cambio entre 1D y 2D & Al pasar a 1D se borran las cargas fuera del eje $x$. \\
+    18 & Borrar con clic derecho & La carga o el punto se elimina y los demás se renumeran. \\
+    19 & Cambiar la carga objetivo & El aro dorado, la tabla y las flechas cambian a la nueva carga. \\
+    20 & Agregar con clic & Aparece una carga con el valor escrito en la posición del clic. \\
+    21 & Ajustar vista & La gráfica se encuadra para mostrar todas las cargas y puntos. \\
+    22 & Borrar todo & Se eliminan cargas y puntos y vuelve a aparecer ``CÓMO USAR''. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Resumen de las pruebas de validación e interacción.}
+\end{table}
+
+\needspace{13cm}
+\subsection{Validaciones de entrada}
+
+\needspace{11.5cm}
+\subsection*{Prueba 5: letras en el valor de la carga}
+\addcontentsline{toc}{subsection}{Prueba 5: letras en el valor de la carga}
+\textbf{Procedimiento:} en el cuadro \emph{Carga q (C)} se intentó escribir texto (por ejemplo, \texttt{abc}).\\
+\textbf{Resultado esperado:} las letras no aparecen en el cuadro y abajo se muestra el aviso \texttt{'a' no se acepta: escribe solo números}.
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_5.png}
+  \caption{Prueba 5: el cuadro de $q$ no acepta letras.}
+\end{figure}
+\needspace{11.5cm}
+\subsection*{Prueba 6: letras en las coordenadas}
+\addcontentsline{toc}{subsection}{Prueba 6: letras en las coordenadas}
+\textbf{Procedimiento:} se intentó escribir texto (por ejemplo, \texttt{hola}) en los cuadros \emph{x (m)} y \emph{y (m)}.\\
+\textbf{Resultado esperado:} no se escribe nada y aparece el aviso en rojo; con un cuadro vacío, el programa pide que la coordenada sea un número.
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_6.png}
+  \caption{Prueba 6: los cuadros de coordenadas no aceptan letras.}
+\end{figure}
+\needspace{11.5cm}
+\subsection*{Prueba 7: carga igual a cero}
+\addcontentsline{toc}{subsection}{Prueba 7: carga igual a cero}
+\textbf{Procedimiento:} se intentó agregar una carga con $q = 0$.\\
+\textbf{Resultado esperado:} el programa la rechaza con el mensaje \texttt{|q| debe estar entre 1e-18 C y 1000 C (y no ser 0)}.
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_7.png}
+  \caption{Prueba 7: una carga nula no se acepta.}
+\end{figure}
+\needspace{11.5cm}
+\subsection*{Prueba 8: carga fuera de rango}
+\addcontentsline{toc}{subsection}{Prueba 8: carga fuera de rango}
+\textbf{Procedimiento:} se intentó agregar cargas con $q = 5000$\,C y $q = 10^{-20}$\,C.\\
+\textbf{Resultado esperado:} el programa las rechaza con el mismo mensaje de la prueba 7.
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_8.png}
+  \caption{Prueba 8: valores de carga fuera del rango permitido.}
+\end{figure}
+\needspace{11.5cm}
+\subsection*{Prueba 9: coordenadas fuera de rango}
+\addcontentsline{toc}{subsection}{Prueba 9: coordenadas fuera de rango}
+\textbf{Procedimiento:} se intentó agregar una carga en $x = 2\,000\,000$\,m.\\
+\textbf{Resultado esperado:} el programa la rechaza con el mensaje \texttt{Las coordenadas deben estar entre -1e+06 y 1e+06 m}.
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_9.png}
+  \caption{Prueba 9: coordenadas fuera del rango permitido.}
+\end{figure}
+\needspace{11.5cm}
+\subsection*{Prueba 10: dos cargas en la misma posición}
+\addcontentsline{toc}{subsection}{Prueba 10: dos cargas en la misma posición}
+\textbf{Procedimiento:} se agregó una carga en $(1,1)$ y después se intentó agregar otra en el mismo punto.\\
+\textbf{Resultado esperado:} la segunda carga se rechaza con el mensaje \texttt{Ya hay una carga ahí (deben estar separadas al menos 1 µm)}.
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_10.png}
+  \caption{Prueba 10: no se permiten dos cargas en la misma posición.}
+\end{figure}
+\needspace{11.5cm}
+\subsection*{Prueba 11: punto $P$ sobre una carga}
+\addcontentsline{toc}{subsection}{Prueba 11: punto \texorpdfstring{$P$}{P} sobre una carga}
+\textbf{Procedimiento:} con una carga en $(1,1)$ se eligió \emph{Agregar punto P} y se intentó colocar un punto en $(1,1)$.\\
+\textbf{Resultado esperado:} el punto se rechaza con el mensaje \texttt{El punto P no puede estar encima de una carga}, de modo que el campo nunca se calcula donde $r=0$.
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_11.png}
+  \caption{Prueba 11: no se permite calcular el campo en la posición de una carga.}
+\end{figure}
+\needspace{11.5cm}
+\subsection*{Prueba 12: carga sobre un punto $P$}
+\addcontentsline{toc}{subsection}{Prueba 12: carga sobre un punto \texorpdfstring{$P$}{P}}
+\textbf{Procedimiento:} con un punto $P$ en $(2,2)$ se intentó agregar una carga en $(2,2)$.\\
+\textbf{Resultado esperado:} la carga se rechaza con el mensaje \texttt{Ahí hay un punto P: el campo no se puede calcular sobre una carga}.
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_12.png}
+  \caption{Prueba 12: tampoco se puede colocar una carga sobre un punto $P$.}
+\end{figure}
+\needspace{11.5cm}
+\subsection*{Prueba 13: fuerza de una carga sobre sí misma}
+\addcontentsline{toc}{subsection}{Prueba 13: fuerza de una carga sobre sí misma}
+\textbf{Procedimiento:} con las cargas del caso 2 se eligieron distintas cargas como carga objetivo.\\
+\textbf{Resultado esperado:} la tabla \texttt{FUERZAS SOBRE qN} siempre tiene una fila por cada una de las otras cargas y ninguna para la propia $q_N$.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.8\textwidth}
+    \captura[\linewidth]{prueba_13_1.png}
+    \caption{Primera carga objetivo.}
+  \end{subfigure}
+  \par\medskip
+  \begin{subfigure}{0.8\textwidth}
+    \captura[\linewidth]{prueba_13_2.png}
+    \caption{Otra carga objetivo.}
+  \end{subfigure}
+  \caption{Prueba 13: la carga objetivo nunca aparece en su propia tabla de fuerzas.}
+\end{figure}
+\needspace{11.5cm}
+\subsection*{Prueba 14: mínimo de cargas}
+\addcontentsline{toc}{subsection}{Prueba 14: mínimo de cargas}
+\textbf{Procedimiento:} se dejaron menos cargas que el mínimo: 2 cargas en 2D y 1 carga en 1D.\\
+\textbf{Resultado esperado:} el panel indica cuántas faltan (mínimo 3 en 2D y 2 en 1D) y no muestra la tabla de fuerzas.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.8\textwidth}
+    \captura[\linewidth]{prueba_14_1.png}
+    \caption{2D con solo 2 cargas.}
+  \end{subfigure}
+  \par\medskip
+  \begin{subfigure}{0.8\textwidth}
+    \captura[\linewidth]{prueba_14_2.png}
+    \caption{1D con solo 1 carga.}
+  \end{subfigure}
+  \caption{Prueba 14: el programa exige el mínimo de cargas de cada modo.}
+\end{figure}
+\needspace{11.5cm}
+\subsection*{Prueba 15: mínimo de puntos de campo}
+\addcontentsline{toc}{subsection}{Prueba 15: mínimo de puntos de campo}
+\textbf{Procedimiento:} se colocaron menos de 3 puntos $P$.\\
+\textbf{Resultado esperado:} el panel indica \texttt{Faltan N punto(s) P (mínimo 3)}.
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_15.png}
+  \caption{Prueba 15: el programa exige al menos 3 puntos $P$.}
+\end{figure}
+\needspace{11.5cm}
+\subsection*{Prueba 16: máximo de cargas y puntos}
+\addcontentsline{toc}{subsection}{Prueba 16: máximo de cargas y puntos}
+\textbf{Procedimiento:} se intentó agregar una séptima carga y un sexto punto $P$.\\
+\textbf{Resultado esperado:} el programa los rechaza con los mensajes \texttt{Máximo 6 cargas} y \texttt{Máximo 5 puntos P}.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.8\textwidth}
+    \captura[\linewidth]{prueba_16_1.png}
+    \caption{Límite de cargas.}
+  \end{subfigure}
+  \par\medskip
+  \begin{subfigure}{0.8\textwidth}
+    \captura[\linewidth]{prueba_16_2.png}
+    \caption{Límite de puntos $P$.}
+  \end{subfigure}
+  \caption{Prueba 16: límites de cantidad.}
+\end{figure}
+\needspace{11.5cm}
+\subsection*{Prueba 17: cambio entre 1D y 2D}
+\addcontentsline{toc}{subsection}{Prueba 17: cambio entre 1D y 2D}
+\textbf{Procedimiento:} en 2D se agregó una carga fuera del eje $x$ y se cambió a 1D; después, en 1D, se agregaron cargas y se cambió a 2D.\\
+\textbf{Resultado esperado:} al pasar a 1D se borran las cargas y puntos fuera del eje $x$ (con un aviso); al pasar de 1D a 2D las cargas se conservan.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.8\textwidth}
+    \captura[\linewidth]{prueba_17_1.png}
+    \caption{De 2D a 1D: se borra lo que estaba fuera del eje.}
+  \end{subfigure}
+  \par\medskip
+  \begin{subfigure}{0.8\textwidth}
+    \captura[\linewidth]{prueba_17_2.png}
+    \caption{De 1D a 2D: la carga se conserva.}
+  \end{subfigure}
+  \caption{Prueba 17: cambio de dimensión.}
+\end{figure}
+\needspace{13cm}
+\subsection{Interacción con la ventana}
+
+\needspace{11.5cm}
+\subsection*{Prueba 18: borrar con clic derecho}
+\addcontentsline{toc}{subsection}{Prueba 18: borrar con clic derecho}
+\textbf{Procedimiento:} se dio clic derecho sobre una carga (y sobre un punto $P$).\\
+\textbf{Resultado esperado:} el elemento desaparece y los demás se renumeran; si se borra la carga objetivo, la nueva carga objetivo es $q_1$.
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_18.png}
+  \caption{Prueba 18: eliminación con clic derecho.}
+\end{figure}
+\needspace{11.5cm}
+\subsection*{Prueba 19: cambiar la carga objetivo}
+\addcontentsline{toc}{subsection}{Prueba 19: cambiar la carga objetivo}
+\textbf{Procedimiento:} se dio clic izquierdo sobre otra carga.\\
+\textbf{Resultado esperado:} el aro dorado se mueve a esa carga, la tabla cambia a \texttt{FUERZAS SOBRE} esa carga y las flechas se dibujan desde ella.
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_19.png}
+  \caption{Prueba 19: cambio de la carga objetivo.}
+\end{figure}
+\needspace{11.5cm}
+\subsection*{Prueba 20: agregar con clic}
+\addcontentsline{toc}{subsection}{Prueba 20: agregar con clic}
+\textbf{Procedimiento:} con \emph{Agregar carga} se dio clic en una zona vacía del plano.\\
+\textbf{Resultado esperado:} aparece una carga con el valor escrito en el cuadro de $q$, en la posición del clic (redondeada).
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_20.png}
+  \caption{Prueba 20: carga agregada con el mouse.}
+\end{figure}
+\needspace{11.5cm}
+\subsection*{Prueba 21: ajustar vista}
+\addcontentsline{toc}{subsection}{Prueba 21: ajustar vista}
+\textbf{Procedimiento:} se agregó una carga fuera de la vista (por ejemplo, en $x = 50$\,m), se hizo zoom y se pulsó \emph{Ajustar vista}.\\
+\textbf{Resultado esperado:} la gráfica se amplía sola para mostrar la carga nueva y el botón vuelve a encuadrar todas las cargas y puntos.
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_21.png}
+  \caption{Prueba 21: ajuste automático de la vista.}
+\end{figure}
+\needspace{11.5cm}
+\subsection*{Prueba 22: borrar todo}
+\addcontentsline{toc}{subsection}{Prueba 22: borrar todo}
+\textbf{Procedimiento:} se pulsó \emph{Borrar todo}.\\
+\textbf{Resultado esperado:} se eliminan todas las cargas y puntos y el panel vuelve a mostrar las instrucciones \texttt{CÓMO USAR}.
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_22.png}
+  \caption{Prueba 22: el sistema se reinicia.}
+\end{figure}
+
+% =====================================================================
+\section{Análisis de resultados}
+\label{sec:analisis}
+% =====================================================================
+
+\subsection{Atracción y repulsión: efecto del signo}
+El tipo de interacción depende solo del signo del producto $q_1 q_i$. En los casos 1 y 2
+las cargas de signo opuesto a la carga objetivo la atraen (por ejemplo, $q_2$ sobre
+$q_1$) y las del mismo signo la repelen (por ejemplo, $q_3$ sobre $q_1$). Para aislar
+este efecto se colocaron dos cargas de \uC{1} separadas \SI{1}{\meter} y después se
+cambió el signo de una de ellas:
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.8\textwidth}
+    \captura[\linewidth]{prueba_23_1.png}
+    \caption{Mismo signo: repulsión.}
+  \end{subfigure}
+  \par\medskip
+  \begin{subfigure}{0.8\textwidth}
+    \captura[\linewidth]{prueba_23_2.png}
+    \caption{Signos opuestos: atracción.}
+  \end{subfigure}
+  \caption{Efecto del signo. La magnitud es la misma en ambos casos
+           ($\num{8.990e-3}\,\si{\newton}$), pero el sentido se invierte.}
+  \label{fig:signo}
+\end{figure}
+
+La magnitud de la fuerza no cambia, porque la ley de Coulomb usa $|q_1 q_2|$; lo que
+cambia es el sentido: con signos opuestos la carga objetivo es jalada hacia la otra
+carga ($-x$) y con el mismo signo es empujada en sentido contrario.
+
+\subsection{Efecto de la distancia}
+Con las mismas dos cargas de \uC{1} se aumentó la separación:
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{ccc}
+    \toprule
+    $r$ (\si{\meter}) & $|F|$ (\si{\newton}) & $|F| / |F|_{r=1}$ \\
+    \midrule
+    1 & \num{8.990e-3} & 1 \\
+    2 & \num{2.248e-3} & $1/4$ \\
+    3 & \num{9.989e-4} & $1/9$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{La fuerza disminuye con el cuadrado de la distancia.}
+\end{table}
+
+Al duplicar la distancia la fuerza se reduce a la cuarta parte y al triplicarla a la
+novena parte, como predice el término $1/r^2$. Lo mismo ocurre con el campo: en el
+caso 3 el punto más cercano a las cargas ($P_1$) tiene el campo más intenso y el más
+lejano ($P_3$) el más débil.
+
+\subsection{Fuerza neta nula por simetría}
+Con tres cargas iguales de \uC{1} en $x=-1$, $0$ y $1$\,m, la carga del centro recibe
+dos fuerzas de repulsión de la misma magnitud ($\num{8.990e-3}\,\si{\newton}$) y
+sentidos opuestos, por lo que la fuerza neta es cero (figura~\ref{fig:simetria}). El
+campo en $x=\pm 0.5$\,m tiene la misma magnitud
+($\num{3.996e3}\,\si{\newton\per\coulomb}$) y sentidos opuestos. Este caso muestra que
+la superposición es una suma vectorial: dos fuerzas no nulas pueden sumar cero. Algo
+parecido se ve en la figura~\ref{fig:distancia}: justo a la mitad entre dos cargas
+iguales el campo es exactamente cero.
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_25.png}
+  \caption{Tres cargas iguales: la fuerza neta sobre la carga central es nula.}
+  \label{fig:simetria}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \captura{prueba_24.png}
+  \caption{Dos cargas iguales separadas \SI{1}{\meter}. En $P_1$, a la mitad entre ellas,
+           el campo es cero.}
+  \label{fig:distancia}
+\end{figure}
+
+\subsection{Qué representan la fuerza neta y el campo eléctrico}
+La \textbf{fuerza neta} es la fuerza total que actúa sobre la carga elegida debido a
+todas las demás; determina hacia dónde se aceleraría esa carga si quedara libre. El
+\textbf{campo eléctrico} es una propiedad del espacio creada por las cargas: indica la
+fuerza por unidad de carga que sentiría una carga positiva en cada punto, sin necesidad
+de que esa carga exista. Ambos conceptos se relacionan mediante
+$\vect{F} = q\vect{E}$ (ecuación~\ref{eq:fqe}): en los casos 1 y 2 el programa calculó
+el campo de las demás cargas en la posición de la carga objetivo, lo multiplicó por su
+valor y obtuvo exactamente la misma fuerza neta que con la ley de Coulomb.
+
+% =====================================================================
+\section{Limitaciones del modelo}
+% =====================================================================
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Cargas puntuales:} se supone que cada carga no tiene tamaño. En la
+        realidad, cuando dos cuerpos cargados están muy cerca, su forma y la
+        distribución de la carga en ellos importan.
+  \item \textbf{Divergencia en $r\to 0$:} la fuerza y el campo crecen sin límite al
+        acercarse a una carga; por eso el programa no permite calcular el campo sobre
+        una carga ni colocar dos cargas en el mismo lugar.
+  \item \textbf{Electrostática:} las cargas están fijas. No se modela el movimiento que
+        producirían las fuerzas ni los efectos magnéticos de cargas en movimiento.
+  \item \textbf{Vacío:} se usa $k$ del vacío; en un material dieléctrico las fuerzas
+        serían menores.
+  \item \textbf{Precisión numérica:} los resultados se muestran con cuatro cifras
+        significativas y se limitan los valores de entrada para evitar desbordes en la
+        computadora.
+\end{itemize}
+
+% =====================================================================
+\section{Conclusiones}
+% =====================================================================
+
+Se desarrolló un simulador interactivo que aplica la ley de Coulomb y el principio de
+superposición en una y dos dimensiones. Los resultados del programa coincidieron con
+los cálculos hechos a mano, lo que confirma que las fórmulas están bien implementadas.
+Las pruebas mostraron que el signo de las cargas determina si la interacción es de
+atracción o de repulsión sin cambiar su magnitud, que la fuerza y el campo disminuyen
+con el cuadrado de la distancia, y que la fuerza neta y el campo total deben obtenerse
+como sumas vectoriales, al grado de que fuerzas no nulas pueden cancelarse. La
+comprobación $\vect{F} = q\vect{E}$ en cada caso mostró la relación directa entre la
+fuerza sobre una carga y el campo que producen las demás. Finalmente, la visualización
+con flechas proporcionales a la magnitud y el mapa de dirección del campo facilitaron
+interpretar físicamente los resultados.
+
+% =====================================================================
+\section{Librerías y herramientas de inteligencia artificial}
+% =====================================================================
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Python 3}: lenguaje del programa.
+  \item \textbf{NumPy}: generación de la malla de puntos para el mapa de dirección del
+        campo.
+  \item \textbf{Matplotlib}: ventana interactiva, gráfica, botones y cuadros de texto.
+\end{itemize}
+
+Como lo permite el enunciado, se usó una herramienta de inteligencia artificial:
+\textbf{Claude Code} (asistente de programación de Anthropic, modelo Claude), dentro de
+Visual Studio Code. Se usó para lo siguiente:
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} X}
+    \toprule
+    \textbf{Tarea} & \textbf{Qué hizo la IA} \\
+    \midrule
+    Interfaz & Hacer la ventana interactiva con Matplotlib: agregar cargas y puntos con
+               clic o escribiendo $x$, $y$; selectores 1D/2D; botones; Enter para avanzar;
+               resultados en notación científica ($\times10^n$). \\
+    Validaciones y pruebas de estrés & Agregar validaciones (solo números, cargas no
+               encimadas, campo nunca sobre una carga, límites para evitar desbordes) y
+               probar el programa con valores extremos para encontrar y corregir errores. \\
+    Documentación & Redactar el README, \texttt{requirements.txt}, el plan de pruebas
+               (\texttt{PRUEBAS.txt}) y la explicación del código
+               (\texttt{EXPLICACION\_CODIGO.txt}). \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Uso de inteligencia artificial.}
+\end{table}
+
+Por su parte, el equipo:
+\begin{itemize}[leftmargin=*]
+  \item Desarrolló el programa original con los cálculos físicos, del que salieron las
+        fórmulas que se conservaron.
+  \item Decidió qué se pedía, revisó cada cambio y probó el programa en la ventana real.
+  \item Hizo las pruebas del plan de pruebas, tomó las capturas y comprobó a mano que los
+        resultados coinciden con la teoría.
+  \item Elaboró el reporte, el análisis físico y las conclusiones.
+\end{itemize}
+Todos los integrantes revisaron el código y su explicación para poder explicar el
+funcionamiento del programa, el modelo físico y los resultados.
+
+% =====================================================================
+\begin{thebibliography}{9}
+% =====================================================================
+  \bibitem{serway} R. A. Serway y J. W. Jewett, \emph{Física para ciencias e ingeniería},
+    vol. 2, 10.\textsuperscript{a} ed. México: Cengage Learning, 2019.
+  \bibitem{young} H. D. Young y R. A. Freedman, \emph{Física universitaria con física
+    moderna}, vol. 2, 14.\textsuperscript{a} ed. México: Pearson, 2018.
+  \bibitem{resnick} D. Halliday, R. Resnick y J. Walker, \emph{Fundamentos de física},
+    vol. 2, 10.\textsuperscript{a} ed. México: Patria, 2016.
+  \bibitem{numpy} C. R. Harris \emph{et al.}, ``Array programming with NumPy'',
+    \emph{Nature}, vol. 585, pp. 357--362, 2020.
+  \bibitem{matplotlib} J. D. Hunter, ``Matplotlib: A 2D graphics environment'',
+    \emph{Computing in Science \& Engineering}, vol. 9, no. 3, pp. 90--95, 2007.
+  \bibitem{python} Python Software Foundation, \emph{Python 3 Documentation}.
+    Disponible en: \url{https://docs.python.org/3/}
+\end{thebibliography}
+
+\end{document}

@@ -31,7 +31,7 @@ Modelo físico (unidades SI):
 
 $$F = k\frac{|q_1 q_2|}{r^2} \qquad E = k\frac{|q|}{r^2} \qquad \vec F = q\vec E \qquad k = 8.99\times10^{9}\ \mathrm{N\,m^2/C^2}$$
 
-## Lenguaje y librerías
+## Lenguaje y bibliotecas
 
 | Herramienta           | Uso                                                               |
 | --------------------- | ----------------------------------------------------------------- |
@@ -187,7 +187,11 @@ Simulador_cargas_electricas/
 ├── EXPLICACION_CODIGO.txt  # Explicación de cada parte de simulador.py
 ├── README.md            # Este archivo
 ├── LICENSE
-└── Pruebas_imagenes/    # Capturas de cada prueba de PRUEBAS.txt (prueba_N.png)
+├── reporte/
+│   └── reporte.tex      # Reporte en LaTeX (genera reporte.pdf)
+└── Imágenes/
+    ├── Pruebas_imágenes/   # Capturas de cada prueba de PRUEBAS.txt (prueba_N.png)
+    └── Reporte_imágenes/   # Logos del IPN y de la ESCOM para la portada del reporte
 ```
 
 Clases de `simulador.py` (todos los nombres están en español):
@@ -208,8 +212,30 @@ Clases de `simulador.py` (todos los nombres están en español):
 
 ## Uso de inteligencia artificial
 
-Indicar aquí qué herramientas de IA se usaron y para qué (por ejemplo, revisión del
-código y redacción de este README).
+Como lo permite el enunciado, usamos una herramienta de inteligencia artificial y aquí
+documentamos para qué.
+
+**Herramienta:** Claude Code (asistente de programación de Anthropic, modelo Claude),
+dentro de Visual Studio Code.
+
+**Para qué se usó:**
+
+| Tarea | Qué hizo la IA |
+| ----- | -------------- |
+| Interfaz | Hacer la ventana interactiva con Matplotlib: agregar cargas y puntos con clic o escribiendo x, y; selectores 1D/2D; botones; Enter para avanzar; resultados en notación científica (×10ⁿ) |
+| Validaciones y pruebas de estrés | Agregar validaciones (solo números, cargas no encimadas, campo nunca sobre una carga, límites para evitar desbordes) y probar el programa con valores extremos para encontrar y corregir errores |
+| Documentación | Redactar este README, `requirements.txt`, el plan de pruebas (`PRUEBAS.txt`) y la explicación del código (`EXPLICACION_CODIGO.txt`) |
+
+**Lo que hizo el equipo:**
+
+- El programa original con los cálculos físicos, del que salieron las fórmulas que se conservaron.
+- Decidir qué se pedía, revisar cada cambio y probar el programa en la ventana real.
+- Hacer las pruebas de `PRUEBAS.txt`, tomar las capturas de `Imágenes/Pruebas_imágenes/` y comprobar
+  a mano que los resultados coinciden con la teoría.
+- Elaborar el reporte, el análisis físico y las conclusiones.
+
+Todos los integrantes revisamos el código y la explicación para poder explicar el
+funcionamiento del programa, el modelo físico y los resultados.
 
 ## Licencia
 

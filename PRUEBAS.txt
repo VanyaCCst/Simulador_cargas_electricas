@@ -17,12 +17,13 @@ como apoyo para la sección de análisis.
          pip install -r requirements.txt
   3. Ejecutar el simulador:
          python simulador.py
-  4. Crear la carpeta  evidencia/  dentro del proyecto para guardar las capturas.
+  4. Las capturas se guardan en la carpeta  Imágenes/Pruebas_imágenes/  del proyecto.
 
   CÓMO GUARDAR UNA CAPTURA
     - Con el ícono del disquete (💾) de la barra inferior de la ventana, o
     - con la herramienta de recortes de Windows (Win + Shift + S).
-    Guardar cada captura en  evidencia/  con el nombre que indica cada prueba.
+    Guardar cada captura en  Imágenes/Pruebas_imágenes/  con el nombre  prueba_N.png  (N = número
+    de la prueba; si son varias: prueba_N_1.png, prueba_N_2.png, ...).
     La captura debe mostrar la gráfica Y el panel de resultados (las entradas y
     los resultados se ven en el panel).
 
@@ -42,7 +43,7 @@ como apoyo para la sección de análisis.
     Datos de entrada (con unidades): __________________________________________
     Resultado del programa: ___________________________________________________
     Resultado esperado: _______________________________________________________
-    ¿Coincide?  Sí / No       Captura: evidencia/______________________.png
+    ¿Coincide?  Sí / No       Captura: Imágenes/Pruebas_imágenes/prueba_____.png
     Observaciones: ____________________________________________________________
 
   Los datos propuestos en cada prueba son una sugerencia: pueden usar otros, siempre
@@ -85,7 +86,7 @@ como apoyo para la sección de análisis.
       que dice la tabla.
     - La comprobación q·E debe dar el mismo valor que la fuerza neta.
 
-  Captura: evidencia/caso1_1d.png
+  Captura: Imágenes/Pruebas_imágenes/prueba_1.png
 
   Para el reporte: explicar por qué cada fuerza va hacia +x o −x según los signos
   y por qué la neta tiene el sentido que tiene (qué carga "gana" y por qué).
@@ -120,7 +121,7 @@ como apoyo para la sección de análisis.
     - La suma de las Fx individuales es igual a la Fx neta (igual con Fy).
     - El ángulo θ coincide con la dirección de la flecha verde.
 
-  Captura: evidencia/caso2_2d.png
+  Captura: Imágenes/Pruebas_imágenes/prueba_2.png
 
 -------------------------------------------------------------------------------------------
   PRUEBA 3 – Caso 3: campo eléctrico en al menos 3 puntos
@@ -144,7 +145,7 @@ como apoyo para la sección de análisis.
     - Las flechas moradas de cada punto apuntan en la dirección indicada por θ.
     - Un punto más cercano a las cargas suele tener |E| mayor (flecha más larga).
 
-  Captura: evidencia/caso3_campo.png
+  Captura: Imágenes/Pruebas_imágenes/prueba_3.png
 
 -------------------------------------------------------------------------------------------
   PRUEBA 4 – Cálculo manual (comprobar al menos un resultado)
@@ -176,8 +177,7 @@ como apoyo para la sección de análisis.
   B. VALIDACIONES DE ENTRADA (el programa debe rechazar datos inválidos)
 ===========================================================================================
   En cada prueba, el mensaje de error aparece en rojo abajo a la derecha y el dato
-  NO se agrega. Se recomienda juntar varias en una o dos capturas:
-  evidencia/validaciones_1.png, evidencia/validaciones_2.png, ...
+  NO se agrega. Cada prueba se guarda como  Imágenes/Pruebas_imágenes/prueba_N.png.
 
   PRUEBA 5 – Letras en q
     Dar clic en "Carga q (C)" e intentar escribir  abc  (o una coma: 1,5e-6).
@@ -281,13 +281,13 @@ como apoyo para la sección de análisis.
     En 1D: q1 = +1e-6 en x = 0 y q2 = +1e-6 en x = 1; objetivo q2. Anotar F y sentido.
     Borrar q1 y volver a agregarla con −1e-6.
     Esperado: misma magnitud, pero cambia de "Repulsión" a "Atracción" y el sentido
-    se invierte.   Captura: evidencia/analisis_signo.png
+    se invierte.   Capturas: Imágenes/Pruebas_imágenes/prueba_23_1.png y prueba_23_2.png
 
   PRUEBA 24 – Efecto de la distancia (ley del inverso del cuadrado)
     En 1D: q1 = 1e-6 en x = 0 y q2 = 1e-6 en x = 1; anotar |F|.
     Mover q2 a x = 2 (borrarla y agregarla de nuevo) y anotar |F|; luego a x = 3.
     Esperado: al duplicar la distancia la fuerza queda en 1/4; al triplicarla, en 1/9.
-    Captura: evidencia/analisis_distancia.png
+    Captura: Imágenes/Pruebas_imágenes/prueba_24.png
 
   PRUEBA 25 – Fuerza neta nula por simetría
     En 1D: tres cargas iguales (1e-6) en x = −1, 0 y 1; objetivo la del centro.
