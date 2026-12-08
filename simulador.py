@@ -267,12 +267,12 @@ class SimuladorInteractivo:
     def _crear_controles(self):
         self.figura.text(0.02, 0.178, "Dimensión", fontsize=9, weight="bold")
         self.selector_dimension = RadioButtons(self.figura.add_axes([0.02, 0.03, 0.06, 0.14]),
-                                               ("1D", "2D"), active=1)
+                                              ("1D", "2D"), active=1)
         self.selector_dimension.on_clicked(self._cambiar_dimension)
 
         self.figura.text(0.095, 0.178, "¿Qué quieres agregar?", fontsize=9, weight="bold")
         self.selector_modo = RadioButtons(self.figura.add_axes([0.095, 0.03, 0.12, 0.14]),
-                                          (self.MODO_AGREGAR_CARGA, self.MODO_AGREGAR_PUNTO))
+                                         (self.MODO_AGREGAR_CARGA, self.MODO_AGREGAR_PUNTO))
         self.selector_modo.on_clicked(self._cambiar_modo)
 
         # Tres filas alineadas: cajas de datos (izquierda) y botones (derecha)
@@ -336,8 +336,7 @@ class SimuladorInteractivo:
         return texto_a_numero(texto)
 
     def _avisar_tecla_rechazada(self, tecla):
-        self._mostrar_mensaje(f"'{tecla}' no se acepta: escribe solo números (ej. 1.5, -2, 1e-6).",
-                              es_error=True)
+        self._mostrar_mensaje(f"'{tecla}' no se acepta: escribe solo números (ej. 1.5, -2, 1e-6).",es_error=True)
         self.figura.canvas.draw_idle()
 
     def _actualizar_vista_previa(self, texto):

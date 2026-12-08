@@ -3,19 +3,32 @@
   Simulador de cargas eléctricas · Equipo 2CV2 · Mecánica y Electromagnetismo
 ===============================================================================
 
-Este documento explica, parte por parte, qué hace cada bloque de simulador.py y
-por qué está escrito así. Los números entre corchetes [L.xx] indican la línea
-del archivo donde empieza cada parte (pueden moverse un poco si se edita el
-código).
+EN POCAS PALABRAS
+-----------------
+El programa abre una ventana donde se colocan cargas eléctricas y puntos P.
+Cada vez que se agrega, borra o elige algo, el programa:
+  1) calcula con la ley de Coulomb la fuerza que cada carga ejerce sobre la
+     carga elegida y las suma (superposición) para obtener la fuerza neta;
+  2) calcula el campo eléctrico total en cada punto P;
+  3) dibuja todo con flechas y escribe los resultados en una tabla.
+Si solo te interesa la física, lee la sección 4 (SistemaCargas): ahí están
+todas las fórmulas. Lo demás es la ventana (botones, clics y dibujo).
 
-El programa tiene 5 piezas, de la más simple a la más compleja:
+CÓMO LEER ESTE DOCUMENTO
+------------------------
+Explica, parte por parte, qué hace cada bloque de simulador.py y por qué está
+escrito así. Los números entre corchetes [L.xx] indican la línea del archivo
+donde empieza cada parte (pueden moverse un poco si se edita el código). Si
+no has programado en Python, lee primero el GLOSARIO de la sección 0.
 
-   1. Importaciones y constante de Coulomb ........ [L.1]
-   2. Clase Carga y clase PuntoCampo .............. [L.19] y [L.38]
-   3. Clase FuerzaIndividual ...................... [L.49]
-   4. Clase SistemaCargas (TODA LA FÍSICA) ........ [L.61]
-   5. Clase SimuladorInteractivo (ventana) ........ [L.154]
-   6. Punto de arranque ........................... [L.709]
+El programa tiene 6 partes, de la más simple a la más compleja:
+
+   1. Importaciones, constante y funciones de apoyo  [L.1]
+   2. Clase Carga y clase PuntoCampo ............... [L.72] y [L.91]
+   3. Clase FuerzaIndividual ....................... [L.102]
+   4. Clase SistemaCargas (TODA LA FÍSICA) ......... [L.114]
+   5. Clase SimuladorInteractivo (ventana) ......... [L.207]
+   6. Punto de arranque ............................ [L.867]
 
 Idea general: las clases 2, 3 y 4 son el "modelo" (datos y física) y no saben
 nada de la ventana. La clase 5 es la "interfaz": recibe los clics, valida los
@@ -24,10 +37,52 @@ física se puede revisar sin leer nada de gráficas.
 
 
 -------------------------------------------------------------------------------
-1. IMPORTACIONES Y CONSTANTE  [L.1 – L.16]
+0. GLOSARIO (términos de programación que aparecen en el documento)
+-------------------------------------------------------------------------------
+
+  Variable     Un nombre que guarda un dato. Ej.: valor = 2e-6 guarda 2 µC.
+  2e-6         Notación científica de Python: 2e-6 = 2 × 10⁻⁶.
+  Función      Un bloque de instrucciones con nombre que recibe datos y
+               devuelve un resultado. Se define con "def nombre(datos):".
+  Clase        Un "molde" para crear objetos del mismo tipo. Ej.: la clase
+               Carga describe qué tiene toda carga (valor, x, y).
+  Objeto       Un elemento creado con una clase. Ej.: Carga(2e-6, 0, 0) es
+               una carga concreta de +2 µC en el origen.
+  Atributo     Un dato que guarda un objeto. Ej.: carga.valor, carga.x.
+  Método       Una función que pertenece a una clase. Ej.: carga.distancia_a(x, y)
+               calcula la distancia de esa carga a un punto.
+  self         Dentro de una clase, significa "este mismo objeto".
+  __init__     Método especial que se ejecuta al crear un objeto; ahí se
+               guardan sus datos iniciales.
+  Lista        Varios datos en orden: [q1, q2, q3]. Se cuentan desde 0, así
+               que la carga q1 está en la posición (índice) 0.
+  Índice       La posición de un elemento en una lista (0, 1, 2, ...).
+  for          Repite instrucciones para cada elemento de una lista.
+  if / elif / else   Decide qué hacer según una condición.
+  continue     Dentro de un for, salta al siguiente elemento.
+  return       Termina la función y entrega el resultado.
+  True / False Verdadero / falso.
+  None         "Nada": se usa cuando todavía no hay un valor (ej.: aún no
+               se ha elegido carga objetivo).
+  try / except Intenta algo y, si falla, ejecuta otro bloque en vez de que
+               el programa se cierre. Se usa para rechazar datos no numéricos.
+  ValueError   El error que lanza Python al convertir a número un texto como
+               "abc".
+  Evento       Algo que hace el usuario: un clic, una tecla, pulsar un botón.
+               El programa "conecta" cada evento con la función que lo atiende.
+  Widget       Un control de la ventana: botón, cuadro de texto, selector.
+  f-string     Texto con valores dentro: f"q = {valor}" escribe el valor.
+  math / numpy / matplotlib   Librerías: math (funciones matemáticas),
+               numpy (cálculo con mallas de puntos), matplotlib (ventana y
+               gráficas).
+
+
+-------------------------------------------------------------------------------
+1. IMPORTACIONES, CONSTANTE Y FUNCIONES DE APOYO  [L.1 – L.69]
 -------------------------------------------------------------------------------
 
   import math                 -> raíz, hypot (distancia), atan2 (ángulos), log10.
+  import re                   -> expresiones regulares (leer "1x10^-6").
   import numpy as np          -> mallas de puntos para el mapa de campo.
   import matplotlib.pyplot    -> la ventana y la gráfica.
   Line2D                      -> símbolos de la leyenda.
@@ -55,8 +110,33 @@ física se puede revisar sin leer nada de gráficas.
       cómo se ven las tablas.
 
 
+  texto_a_numero(texto)  [L.36]
+      Convierte lo que escribió el usuario en un número:
+        1) Quita los espacios.
+        2) Si el texto tiene la forma "1x10^-6", "-2×10^-6", "3*10**-6",
+           "10^-6" o "1·10⁻⁶", lo reescribe como "1e-6" (lo detecta con una
+           expresión regular, PATRON_POR_DIEZ: un patrón que describe cómo
+           debe verse el texto).
+        3) Lo convierte con float(). Si no es un número, float lanza
+           ValueError. También rechaza "nan" (no es un número) e "inf"
+           (infinito), que float sí acepta.
+
+  CajaNumerica (clase)  [L.55]
+      Es un TextBox de matplotlib que solo deja escribir los caracteres que
+      sirven para un número:
+        cuadros x e y   -> CARACTERES_COORDENADA: 0-9 . + - e E
+        cuadro de q     -> CARACTERES_CARGA: lo anterior + x × * ^ ( ) ·
+                           (para poder escribir 1x10^-6)
+      Sobrescribe el método _keypress: si la tecla es un carácter que no
+      está permitido, no lo escribe y llama a al_rechazar, que muestra un
+      mensaje en rojo. Las teclas de edición (borrar, flechas, Enter) pasan
+      normalmente al TextBox original con super()._keypress(evento).
+      Aun así, al pulsar el botón de agregar se vuelve a validar con
+      texto_a_numero, porque con esos caracteres se puede escribir algo como "1e-e".
+
+
 -------------------------------------------------------------------------------
-2. CLASES Carga Y PuntoCampo  [L.19 – L.46]
+2. CLASES Carga Y PuntoCampo  [L.72 – L.99]
 -------------------------------------------------------------------------------
 
   Carga(valor, x, y)
@@ -81,7 +161,7 @@ física se puede revisar sin leer nada de gráficas.
 
 
 -------------------------------------------------------------------------------
-3. CLASE FuerzaIndividual  [L.49 – L.58]
+3. CLASE FuerzaIndividual  [L.102 – L.111]
 -------------------------------------------------------------------------------
 
   Es solo un "contenedor" de datos: guarda el resultado de la fuerza que UNA
@@ -96,28 +176,14 @@ física se puede revisar sin leer nada de gráficas.
     componente_y      -> Fy (N)
 
 
-  CajaNumerica (clase, después de texto_a_numero)
-      Es un TextBox de matplotlib que solo deja escribir los caracteres que
-      sirven para un número:
-        cuadros x e y   -> CARACTERES_COORDENADA: 0-9 . + - e E
-        cuadro de q     -> CARACTERES_CARGA: lo anterior + x × * ^ ( ) ·
-                           (para poder escribir 1x10^-6)
-      Sobrescribe el método _keypress: si la tecla es un carácter que no
-      está permitido, no lo escribe y llama a al_rechazar, que muestra un
-      mensaje en rojo. Las teclas de edición (borrar, flechas, Enter) pasan
-      normalmente al TextBox original con super()._keypress(evento).
-      Aun así, al pulsar el botón de agregar se vuelve a validar con texto_a_numero,
-      porque con esos caracteres se puede escribir algo como "1e-e".
-
-
 -------------------------------------------------------------------------------
-4. CLASE SistemaCargas — LA FÍSICA  [L.61 – L.151]
+4. CLASE SistemaCargas — LA FÍSICA  [L.114 – L.204]
 -------------------------------------------------------------------------------
 
   Guarda la lista de cargas (self.cargas) y hace todos los cálculos físicos.
   Esta es la parte más importante para el reporte.
 
-  4.1 Métodos de manejo de la lista  [L.64 – L.98]
+  4.1 Métodos de manejo de la lista  [L.117 – L.151]
   ------------------------------------------------
     __len__ y __getitem__
         Permiten escribir len(sistema) y sistema[0] como si fuera una lista.
@@ -139,7 +205,7 @@ física se puede revisar sin leer nada de gráficas.
         saber si el usuario hizo clic "sobre" una carga (para elegirla como
         objetivo o borrarla). Devuelve su índice o None.
 
-  4.2 calcular_fuerzas_sobre(indice_objetivo)  [L.100]
+  4.2 calcular_fuerzas_sobre(indice_objetivo)  [L.153]
   ----------------------------------------------------
     LEY DE COULOMB + PRINCIPIO DE SUPERPOSICIÓN.
 
@@ -183,7 +249,7 @@ física se puede revisar sin leer nada de gráficas.
     La magnitud de la neta (√(Fx² + Fy²)) y su ángulo (atan2(Fy, Fx)) se
     calculan después, al escribir los resultados.
 
-  4.3 calcular_campo_en(x, y, indice_excluido=None)  [L.135]
+  4.3 calcular_campo_en(x, y, indice_excluido=None)  [L.188]
   ----------------------------------------------------------
     CAMPO ELÉCTRICO TOTAL EN UN PUNTO.
 
@@ -206,10 +272,10 @@ física se puede revisar sin leer nada de gráficas.
 
 
 -------------------------------------------------------------------------------
-5. CLASE SimuladorInteractivo — LA VENTANA  [L.154 – L.707]
+5. CLASE SimuladorInteractivo — LA VENTANA  [L.207 – L.864]
 -------------------------------------------------------------------------------
 
-  5.1 Constantes de la clase  [L.157 – L.171]
+  5.1 Constantes de la clase  [L.210 – L.224]
   -------------------------------------------
     MINIMO_CARGAS = {"1D": 2, "2D": 3}  -> mínimos que pide el enunciado.
     MINIMO_PUNTOS = 3                    -> mínimo de puntos de campo.
@@ -228,7 +294,7 @@ física se puede revisar sin leer nada de gráficas.
       COORDENADA_MAXIMA = 1e6 m  |x| e |y| máximos
       SEPARACION_MINIMA = 1e-6 m distancia mínima entre cargas y puntos
 
-  5.2 __init__ — se arma la ventana  [L.173]
+  5.2 __init__ — se arma la ventana  [L.226]
   ------------------------------------------
     - Crea un SistemaCargas vacío, la lista de puntos vacía y sin carga
       objetivo. Empieza en 2D y en modo "Agregar carga".
@@ -239,7 +305,7 @@ física se puede revisar sin leer nada de gráficas.
       inicial de −4 a 4 m) y conecta el clic del mouse con _al_hacer_clic.
     - Dibuja todo por primera vez con redibujar().
 
-  5.3 Propiedades de apoyo  [L.195 – L.209]
+  5.3 Propiedades de apoyo  [L.247 – L.263]
   -----------------------------------------
     es_una_dimension          -> True si está en modo 1D.
     minimo_cargas             -> 2 o 3 según la dimensión.
@@ -250,7 +316,7 @@ física se puede revisar sin leer nada de gráficas.
                                  escalar flechas, tolerancias de clic y
                                  redondeo.
 
-  5.4 _crear_controles — barra inferior  [L.213]
+  5.4 _crear_controles — barra inferior  [L.267]
   ----------------------------------------------
     Coloca los widgets con coordenadas relativas a la figura (0 a 1):
       - Selector "Dimensión": 1D / 2D.
@@ -263,13 +329,8 @@ física se puede revisar sin leer nada de gráficas.
     Cada botón se conecta con on_clicked(...) a la función que lo atiende.
 
     _convertir_a_numero(texto)
-        Usa la función texto_a_numero (al inicio del archivo):
-          1) Quita espacios. Si el texto tiene la forma "1x10^-6",
-             "-2×10^-6", "3*10**-6", "10^-6" o "1·10⁻⁶", una expresión regular
-             (PATRON_POR_DIEZ) lo reescribe como "1e-6".
-          2) Lo convierte con float(). Si no es numérico, float lanza
-             ValueError. Además rechaza "nan" e "inf", que float sí acepta.
-        -> Validación: solo datos numéricos.
+        Llama a texto_a_numero (explicada en la sección 1).
+        -> Validación del enunciado: solo datos numéricos.
 
     _actualizar_vista_previa(texto)
         Cada vez que se escribe en el cuadro de q, muestra arriba de él cómo
@@ -291,7 +352,7 @@ física se puede revisar sin leer nada de gráficas.
     _mostrar_mensaje(texto, es_error)
         Escribe el mensaje; rojo si es error, verde si no.
 
-  5.5 Acciones del usuario  [L.261 – L.405]
+  5.5 Acciones del usuario  [L.402 – L.553]
   -----------------------------------------
     _cambiar_dimension(dimension_elegida)
         Al pasar a 1D, si hay cargas o puntos con y ≠ 0, se borran (no
@@ -365,7 +426,7 @@ física se puede revisar sin leer nada de gráficas.
     _al_pulsar_ajustar_vista
         Reencuadra para que se vean todas las cargas y puntos.
 
-  5.6 Utilidades  [L.409 – L.456]
+  5.6 Utilidades  [L.555 – L.604]
   -------------------------------
     _posicion_valida(x, y)     -> revisa |x|, |y| ≤ 1e6 m.
     _esta_muy_cerca(x, y, lista) -> True si algún elemento de la lista queda
@@ -383,7 +444,7 @@ física se puede revisar sin leer nada de gráficas.
                                   usa un cuadro con el mismo lado en x e y,
                                   para no deformar los ángulos.
 
-  5.7 Dibujo  [L.460 – L.600]
+  5.7 Dibujo  [L.606 – L.755]
   ---------------------------
     redibujar()
         Se llama después de cada cambio. Limpia la gráfica conservando el
@@ -422,7 +483,7 @@ física se puede revisar sin leer nada de gráficas.
         largo proporcional a |E|. En 1D el vector se dibuja debajo del eje
         para que no lo tapen las cargas.
 
-  5.8 Panel de resultados  [L.602 – L.703]
+  5.8 Panel de resultados  [L.757 – L.861]
   ----------------------------------------
     _escribir_resultados()
         Escribe el texto en letra monoespaciada (para que las columnas se
@@ -455,7 +516,7 @@ física se puede revisar sin leer nada de gráficas.
 
 
 -------------------------------------------------------------------------------
-6. PUNTO DE ARRANQUE  [L.709]
+6. PUNTO DE ARRANQUE  [L.867]
 -------------------------------------------------------------------------------
 
   if __name__ == "__main__":

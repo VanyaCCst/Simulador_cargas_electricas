@@ -187,7 +187,7 @@ Simulador_cargas_electricas/
 ├── EXPLICACION_CODIGO.txt  # Explicación de cada parte de simulador.py
 ├── README.md            # Este archivo
 ├── LICENSE
-└── evidencia/           # Capturas de los 3 casos de prueba
+└── Pruebas_imagenes/    # Capturas de cada prueba de PRUEBAS.txt (prueba_N.png)
 ```
 
 Clases de `simulador.py` (todos los nombres están en español):

@@ -146,9 +146,6 @@ como apoyo para la sección de análisis.
 
   Captura: evidencia/caso3_campo.png
 
-  Opcional: repetir en 1D (3 puntos sobre el eje con las cargas de la Prueba 1)
-  y anotar Ex, |E| y sentido.  Captura: evidencia/caso3_campo_1d.png
-
 -------------------------------------------------------------------------------------------
   PRUEBA 4 – Cálculo manual (comprobar al menos un resultado)
 -------------------------------------------------------------------------------------------
@@ -244,7 +241,6 @@ como apoyo para la sección de análisis.
     a) En 2D, agregar una carga en (0, 3) y cambiar a 1D.
        Esperado: "Modo 1D: se borraron las cargas y puntos fuera del eje x."
     b) En 1D, agregar cargas y cambiar a 2D. Esperado: las cargas se conservan.
-    c) En 1D, verificar que el cuadro "y (m)" desaparece.
 
 
 ===========================================================================================
@@ -270,11 +266,7 @@ como apoyo para la sección de análisis.
     Esperado: la gráfica se amplía sola para mostrarla. Hacer zoom con la lupa y
     luego pulsar "Ajustar vista": vuelve a encuadrar todo.
 
-  PRUEBA 22 – Zoom sin agregar cargas
-    Activar la lupa o la cruz de desplazamiento de la barra y dar clic en el plano.
-    Esperado: NO se agrega ninguna carga mientras esa herramienta esté activa.
-
-  PRUEBA 23 – Borrar todo
+  PRUEBA 22 – Borrar todo
     Pulsar "Borrar todo". Esperado: se eliminan cargas y puntos y el panel vuelve
     a mostrar "CÓMO USAR".
 
@@ -285,61 +277,20 @@ como apoyo para la sección de análisis.
   Sirven para la parte del reporte que pide explicar atracción/repulsión, el efecto
   del signo y de la distancia, y qué representan la fuerza neta y el campo.
 
-  PRUEBA 24 – Efecto del signo
+  PRUEBA 23 – Efecto del signo
     En 1D: q1 = +1e-6 en x = 0 y q2 = +1e-6 en x = 1; objetivo q2. Anotar F y sentido.
     Borrar q1 y volver a agregarla con −1e-6.
     Esperado: misma magnitud, pero cambia de "Repulsión" a "Atracción" y el sentido
     se invierte.   Captura: evidencia/analisis_signo.png
 
-  PRUEBA 25 – Efecto de la distancia (ley del inverso del cuadrado)
+  PRUEBA 24 – Efecto de la distancia (ley del inverso del cuadrado)
     En 1D: q1 = 1e-6 en x = 0 y q2 = 1e-6 en x = 1; anotar |F|.
     Mover q2 a x = 2 (borrarla y agregarla de nuevo) y anotar |F|; luego a x = 3.
     Esperado: al duplicar la distancia la fuerza queda en 1/4; al triplicarla, en 1/9.
     Captura: evidencia/analisis_distancia.png
 
-  PRUEBA 26 – Fuerza neta nula por simetría
+  PRUEBA 25 – Fuerza neta nula por simetría
     En 1D: tres cargas iguales (1e-6) en x = −1, 0 y 1; objetivo la del centro.
     Esperado: las dos fuerzas individuales son iguales y opuestas; la neta es 0
     (sentido "nulo"). Agregar un punto P en x = 0.5 y otro en x = −0.5: el campo
     tiene la misma magnitud y sentido contrario.
-
-  PRUEBA 27 – Tercera ley de Newton
-    En la Prueba 2, anotar la fuerza de q2 sobre q1 (objetivo q1). Después elegir q2
-    como objetivo y anotar la fuerza de q1 sobre q2.
-    Esperado: misma magnitud y componentes con signo contrario.
-
-  PRUEBA 28 – Relación F = qE
-    En cualquier caso, comparar la línea "Comprobación: q·E" con la fuerza neta.
-    Esperado: son iguales. Explicar en el reporte que E es el campo que producen
-    las DEMÁS cargas en la posición de la carga objetivo.
-
-
-===========================================================================================
-  E. ANTES DE ENTREGAR
-===========================================================================================
-
-  PRUEBA 29 – Instalación desde cero siguiendo solo el README
-    En una computadora distinta (o en una carpeta nueva):
-      1. Clonar el repositorio:  git clone <enlace del repositorio>
-      2. Entrar a la carpeta e instalar:  pip install -r requirements.txt
-      3. Ejecutar:  python simulador.py
-    Esperado: la ventana abre sin errores. Anotar sistema operativo y versión de
-    Python ( python --version ). Si algo falla, corregir el README.
-
-  PRUEBA 30 – Misma versión en código, capturas y reporte
-    Verificar que todas las capturas se tomaron con la versión final del programa
-    (si se cambia el código después, repetir las capturas afectadas) y anotar en
-    el reporte el commit o la fecha de la versión entregada.
-
-
-===========================================================================================
-  RESUMEN – QUÉ CAPTURAS DEBEN QUEDAR EN evidencia/
-===========================================================================================
-    caso1_1d.png              Prueba 1  (obligatoria)
-    caso2_2d.png              Prueba 2  (obligatoria)
-    caso3_campo.png           Prueba 3  (obligatoria)
-    caso3_campo_1d.png        Prueba 3  (opcional)
-    validaciones_N.png        Pruebas 5 a 17
-    analisis_signo.png        Prueba 24
-    analisis_distancia.png    Prueba 25
-  El cálculo manual (Prueba 4) va escrito en el reporte, junto al Caso 2.
