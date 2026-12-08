@@ -91,7 +91,7 @@ de resultados indica lo que falta. Máximo: 6 cargas y 5 puntos.
 En la gráfica el **largo de cada flecha es proporcional a su magnitud** (las fuerzas y el
 campo usan escalas distintas). Las flechas grises solo indican la dirección del campo.
 En 1D las fuerzas individuales se dibujan arriba del eje y los vectores de campo abajo,
-para que no se encimen. Con el ícono 💾 de la barra de la ventana se guarda la imagen.
+para que no se encimen. Con el ícono de guardar (disquete) de la barra de la ventana se guarda la imagen.
 
 ### Unidades
 
@@ -152,7 +152,7 @@ Interpretación: q2 es negativa, así que **atrae** a q1 hacia +x; q3 es positiv
 que la **repele** hacia −y. La fuerza neta apunta hacia abajo a la derecha (−40.16°).
 
 Comprobación manual de la fuerza de q2 sobre q1:
-F = (8.99×10⁹)(1×10⁻⁶)(2×10⁻⁶) / 3² = 1.998×10⁻³ N ✔
+F = (8.99×10⁹)(1×10⁻⁶)(2×10⁻⁶) / 3² = 1.998×10⁻³ N
 
 ## Ejemplo de uso (1D)
 
